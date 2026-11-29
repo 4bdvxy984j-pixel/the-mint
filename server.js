@@ -15,8 +15,8 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 
-const BUILD = '2026.11.29.8';
-const RELEASE = 'THE MINT — Phase 7: Every Copy Shows Its Original (74 books standing · 67 originals minted · The First Minting pinned to the seed)';
+const BUILD = '2026.11.29.9';
+const RELEASE = 'THE MINT — Phase 8: Numbered Editions of 100, the Stamp & the Mint Card (every original carries a numbered edition; every copy is stamped inside its own file; every item wears its Mint Card)';
 const PORT = process.env.PORT || 3216;
 const ROOT = __dirname;
 const RUNTIME = process.env.MINT_RUNTIME_DIR || path.join(ROOT, 'data', 'runtime');
@@ -221,6 +221,320 @@ function originalByFp(q) { return (state.originals || []).find(o => o.fingerprin
 function shortFp(fp) { return fp ? fp.slice(0, 16) + '…' + fp.slice(-8) : ''; }
 function originalBlockText(fp) {
   return '\n\nTHE ORIGINAL\nThe one-of-one original of this book is minted at The Mint — the audiobook foundry by Hallsenterprise.\nMint fingerprint (SHA-256): ' + fp + '\nVerify the original any time: https://the-mint.onrender.com/verify?fp=' + fp;
+}
+
+/* ---------------- Phase 8: NUMBERED EDITIONS OF 100, THE STAMP & THE MINT CARD ----------------
+   Steven's orders 2026-11-29 ~02:33–02:37 ET: every book minted on the
+   registry carries a NUMBERED edition — 100 copies by default (his
+   chosen number), issued in order, never reused — and each copy's
+   audiobook file is STAMPED with its number inside the file itself, so
+   the copy is provably the original-stamped copy the registry says it
+   is. Every Original and every numbered copy also wears a MINT CARD,
+   rendered from the registry (never a frozen print).
+   THE STAMP: the delivered copy file = the house deliver-path
+   construction (one ID3v2.3 tag over the stripped master) whose tag
+   carries TIT2 + TPE1 + a COMM frame and a dedicated TXXX "MINT-COPY"
+   frame, both reading "Copy No. N of SIZE · <title> · Original
+   fingerprint <fp>" (the TXXX value adds the copy's own ID). The
+   stamped file's SHA-256 is written on the chain at issue; /verify
+   resolves a copy by that hash. An optional SPOKEN stamp (per-book
+   deck toggle, default OFF) prepends a short rendered line — "Copy
+   number N." — spoken by the house voices and attached by the deck
+   operator at issue time; the stamped hash covers the final file,
+   spoken line included.
+   PERSISTENCE — the critical design point: catalog editions live in
+   EDITIONS_SEED below (built from ORIGINALS_SEED), so a genesis
+   reseed restores every edition whole. Copies pinned in PINNED_COPIES
+   (struck through the house's own issue path, then pinned with their
+   stamped files in pinned-copies.js — the Phase 7 media discipline)
+   restore with their files and are NEVER re-issued: restoreEditions
+   merges seed copies into state by number, and the next number is
+   always max(issued)+1 across seed ∪ state. Copies issued at runtime
+   beyond the seed live in state + the house files, under the same
+   documented free-tier limit as member books (the audit bundle is
+   the restorable memory) — the deck says so at the issue desk.
+   HONESTY FENCE: numbered, stamped copies exist only where THE MINT
+   delivers the file. Payhip delivers one fixed file to every buyer,
+   so Payhip copies remain ordinary prints — the edition surfaces say
+   so plainly wherever a buyer could confuse the two. */
+const EDITION_DEFAULT_SIZE = 100;
+/* Copies struck through the house's own issue path and pinned into the
+   seed (id, number, stamped-file hash, issue time). ownerRef 'owner'
+   resolves to the house owner at restore — the owner's member id is
+   re-minted at every genesis, the key is not. Filled by build .9's
+   live demonstration (see BUILD-RECORD Phase 8). */
+const PINNED_COPIES = {};
+let PINNED_COPY_MEDIA = {};
+try { PINNED_COPY_MEDIA = require('./pinned-copies.js'); } catch (e) { PINNED_COPY_MEDIA = {}; }
+const EDITIONS_SEED = ORIGINALS_SEED.map(o => ({ key: o.c, kind: 'catalog', code: o.c, size: EDITION_DEFAULT_SIZE, spoken: false, copies: (PINNED_COPIES[o.c] || []).map(cp => Object.assign({}, cp)) }))
+  .concat(PINNED_BOOKS.map(pb => ({ key: pb.id, kind: 'member', bookId: pb.id, size: EDITION_DEFAULT_SIZE, spoken: false, copies: (PINNED_COPIES[pb.id] || []).map(cp => Object.assign({}, cp)) })));
+function editionFor(key) { return (state.editions || []).find(e => e.key === key) || null; }
+function editionTitle(ed) {
+  if (!ed) return '';
+  if (ed.kind === 'catalog') { const e = FLAGSHIP_CATALOG_SEED.find(x => x.code === ed.code); return e ? e.title : ed.code; }
+  const b = state.books.find(x => x.id === ed.bookId);
+  return b ? b.title : ed.bookId;
+}
+function editionOriginalFp(ed) {
+  if (!ed) return '';
+  if (ed.kind === 'catalog') { const o = originalFor(ed.code); return o ? o.fingerprint : ''; }
+  const b = state.books.find(x => x.id === ed.bookId);
+  return b ? b.fingerprint : '';
+}
+function editionCreatorName(ed) {
+  if (!ed) return '';
+  if (ed.kind === 'catalog') return FLAGSHIP_NAME;
+  const b = state.books.find(x => x.id === ed.bookId);
+  const c = b ? memberById(b.creatorId) : null;
+  return c ? c.name : '';
+}
+function nextCopyNo(ed) { return (ed.copies || []).reduce((a, c) => Math.max(a, c.n), 0) + 1; }
+function findCopy(q) {
+  const needle = String(q || '').trim().toLowerCase();
+  for (const ed of (state.editions || [])) for (const cp of (ed.copies || [])) {
+    if (cp.hash === needle || cp.id === String(q || '').trim()) return { ed, copy: cp };
+  }
+  return null;
+}
+/* The stamp tag: TIT2 + TPE1 + COMM + TXXX "MINT-COPY" — the copy's
+   number lives INSIDE the delivered file, in two frames, alongside the
+   original's fingerprint. Same ID3v2.3 discipline as id3Tag. */
+function id3TagCopy(o) {
+  function frame(id, payload) {
+    const h = Buffer.alloc(10); h.write(id, 0, 'ascii'); h.writeUInt32BE(payload.length, 4);
+    return Buffer.concat([h, payload]);
+  }
+  function textFrame(id, text) { return frame(id, Buffer.concat([Buffer.from([0x03]), Buffer.from(String(text), 'utf8')])); }
+  const stamp = 'Copy No. ' + o.n + ' of ' + o.size + ' · ' + o.title + ' · Original fingerprint ' + o.originalFp;
+  const comm = Buffer.concat([Buffer.from([0x03]), Buffer.from('eng', 'ascii'), Buffer.from([0x00]), Buffer.from(stamp, 'utf8')]);
+  const txxx = Buffer.concat([Buffer.from([0x03]), Buffer.from('MINT-COPY', 'ascii'), Buffer.from([0x00]), Buffer.from(stamp + ' · Copy ID ' + o.copyId, 'utf8')]);
+  const frames = Buffer.concat([textFrame('TIT2', o.title), textFrame('TPE1', o.artist), frame('COMM', comm), frame('TXXX', txxx)]);
+  const head = Buffer.alloc(10); head.write('ID3', 0, 'ascii'); head[3] = 3; head[4] = 0;
+  const size = frames.length;
+  head[6] = (size >> 21) & 0x7f; head[7] = (size >> 14) & 0x7f; head[8] = (size >> 7) & 0x7f; head[9] = size & 0x7f;
+  return Buffer.concat([head, frames]);
+}
+function stampCopyAudio(masterBuf, o, spokenBuf) {
+  let audio = stripId3(masterBuf);
+  if (spokenBuf && spokenBuf.length) audio = Buffer.concat([stripId3(spokenBuf), audio]);
+  return Buffer.concat([id3TagCopy(o), audio]);
+}
+function writePinnedCopyMedia(cp) {
+  try {
+    const media = PINNED_COPY_MEDIA[cp.id]; if (!media || !media.fileB64) return;
+    fs.mkdirSync(FILES_DIR, { recursive: true });
+    const fpath = path.join(FILES_DIR, cp.id + '.mp3');
+    if (!fs.existsSync(fpath)) {
+      const buf = Buffer.from(media.fileB64, 'base64');
+      fs.writeFileSync(fpath, buf);
+      if (shaFile(buf) !== cp.hash) console.log('PINNED COPY WARNING: restored stamped file hash differs from the registry record for ' + cp.id);
+    }
+  } catch (e) { console.log('PINNED COPY: restore failed for ' + cp.id + ' — ' + e.message); }
+}
+/* Editions restore — runs on EVERY boot, idempotent. Seed editions are
+   the floor: a wiped disk returns to exactly the seed (sizes, toggles,
+   pinned copies with files); a living disk keeps its state editions
+   and gains any seed copy it lacks, by number, so no number the seed
+   knows can ever be struck twice. Member books minted at delivery
+   carry their editions in state; any book found without one is healed
+   with a fresh default edition. */
+function restoreEditions(owner) {
+  if (!Array.isArray(state.editions)) state.editions = [];
+  let changed = false;
+  const genesis = !state.seededAt;
+  for (const se of EDITIONS_SEED) {
+    if (se.kind === 'member' && !state.books.some(b => b.id === se.bookId)) continue;
+    let ed = state.editions.find(e => e.key === se.key);
+    if (!ed) {
+      ed = { key: se.key, kind: se.kind, code: se.code || null, bookId: se.bookId || null, size: se.size, spoken: !!se.spoken, copies: [] };
+      state.editions.push(ed); changed = true;
+    }
+    for (const sc of (se.copies || [])) {
+      writePinnedCopyMedia(sc);
+      if (ed.copies.some(c => c.n === sc.n)) continue;
+      const cp = { id: sc.id, n: sc.n, hash: sc.hash, ownerId: sc.ownerRef === 'owner' && owner ? owner.id : (sc.ownerId || null), ownerName: sc.ownerRef === 'owner' ? FLAGSHIP_NAME : (sc.ownerName || ''), at: sc.at || Date.now(), receipt: 0, spoken: !!sc.spoken, file: sc.id + '.mp3' };
+      const r = receipt('copy-issued', { edition: ed.key, copy: cp.id, n: cp.n, hash: cp.hash, originalFp: editionOriginalFp(ed), owner: cp.ownerId, spoken: cp.spoken, restored: 'pinned-seed' });
+      cp.receipt = r.seq;
+      ed.copies.push(cp); changed = true;
+    }
+    ed.copies.sort((a, b) => a.n - b.n);
+  }
+  for (const b of state.books) {
+    if (!state.editions.some(e => e.key === b.id)) { state.editions.push({ key: b.id, kind: 'member', code: null, bookId: b.id, size: EDITION_DEFAULT_SIZE, spoken: false, copies: [] }); changed = true; }
+  }
+  if (genesis) receipt('editions-seeded', { count: state.editions.length, size: EDITION_DEFAULT_SIZE, note: 'Every minted original carries a numbered edition of ' + EDITION_DEFAULT_SIZE + ' (Phase 8) — restored whole from the pinned seed at every genesis; pinned copies return with their stamped files and are never re-issued.' });
+  if (changed) saveNow();
+}
+
+/* ---------------- Phase 8: THE MINT CARD ----------------
+   Every Original and every numbered copy wears a certificate card,
+   rendered FROM THE REGISTRY at request time — cover art, title,
+   creator, its standing in gold, fingerprint, minted date + chain
+   receipt, CURRENT keeper (the card follows ownership), and its
+   /verify address. On the page it is HTML; the download is a PNG the
+   house draws itself (zero dependencies: a minimal PNG encoder over
+   node:zlib, an engraved 5×7 hand font, and cover art decoded through
+   the house's own ffmpeg when present — a drawn monogram panel when
+   it is not). A card shows public facts only, to owner and stranger
+   alike; the audio itself stays keeper-gated as always. */
+const zlib = require('zlib');
+const FONT5x7 = {
+  'A': ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'], 'B': ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'],
+  'C': ['.####', '#....', '#....', '#....', '#....', '#....', '.####'], 'D': ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.'],
+  'E': ['#####', '#....', '#....', '####.', '#....', '#....', '#####'], 'F': ['#####', '#....', '#....', '####.', '#....', '#....', '#....'],
+  'G': ['.####', '#....', '#....', '#.###', '#...#', '#...#', '.###.'], 'H': ['#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
+  'I': ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '#####'], 'J': ['..###', '...#.', '...#.', '...#.', '...#.', '#..#.', '.##..'],
+  'K': ['#...#', '#..#.', '#.#..', '##...', '#.#..', '#..#.', '#...#'], 'L': ['#....', '#....', '#....', '#....', '#....', '#....', '#####'],
+  'M': ['#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'], 'N': ['#...#', '##..#', '##..#', '#.#.#', '#..##', '#..##', '#...#'],
+  'O': ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'], 'P': ['####.', '#...#', '#...#', '####.', '#....', '#....', '#....'],
+  'Q': ['.###.', '#...#', '#...#', '#...#', '#.#.#', '#..#.', '.##.#'], 'R': ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'],
+  'S': ['.####', '#....', '#....', '.###.', '....#', '....#', '####.'], 'T': ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
+  'U': ['#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'], 'V': ['#...#', '#...#', '#...#', '#...#', '#...#', '.#.#.', '..#..'],
+  'W': ['#...#', '#...#', '#...#', '#.#.#', '#.#.#', '##.##', '#...#'], 'X': ['#...#', '.#.#.', '..#..', '..#..', '..#..', '.#.#.', '#...#'],
+  'Y': ['#...#', '#...#', '.#.#.', '..#..', '..#..', '..#..', '..#..'], 'Z': ['#####', '....#', '...#.', '..#..', '.#...', '#....', '#####'],
+  '0': ['.###.', '#..##', '#.#.#', '##..#', '#...#', '#...#', '.###.'], '1': ['..#..', '.##..', '..#..', '..#..', '..#..', '..#..', '#####'],
+  '2': ['.###.', '#...#', '....#', '..##.', '.#...', '#....', '#####'], '3': ['####.', '....#', '....#', '.###.', '....#', '....#', '####.'],
+  '4': ['...#.', '..##.', '.#.#.', '#..#.', '#####', '...#.', '...#.'], '5': ['#####', '#....', '####.', '....#', '....#', '#...#', '.###.'],
+  '6': ['.###.', '#....', '#....', '####.', '#...#', '#...#', '.###.'], '7': ['#####', '....#', '...#.', '..#..', '..#..', '..#..', '..#..'],
+  '8': ['.###.', '#...#', '#...#', '.###.', '#...#', '#...#', '.###.'], '9': ['.###.', '#...#', '#...#', '.####', '....#', '....#', '.###.'],
+  ' ': ['.....', '.....', '.....', '.....', '.....', '.....', '.....'], '.': ['.....', '.....', '.....', '.....', '.....', '.##..', '.##..'],
+  ',': ['.....', '.....', '.....', '.....', '.##..', '.##..', '.#...'], ':': ['.....', '.##..', '.##..', '.....', '.##..', '.##..', '.....'],
+  ';': ['.....', '.##..', '.##..', '.....', '.##..', '.##..', '.#...'], '-': ['.....', '.....', '.....', '#####', '.....', '.....', '.....'],
+  '/': ['....#', '....#', '...#.', '..#..', '.#...', '#....', '#....'], '(': ['..##.', '.#...', '#....', '#....', '#....', '.#...', '..##.'],
+  ')': ['.##..', '...#.', '....#', '....#', '....#', '...#.', '.##..'], "'": ['.##..', '.##..', '.#...', '.....', '.....', '.....', '.....'],
+  '+': ['.....', '..#..', '..#..', '#####', '..#..', '..#..', '.....'], '&': ['.##..', '#..#.', '#.#..', '.#...', '#.#.#', '#..#.', '.##.#'],
+  '$': ['..#..', '.####', '#.#..', '.###.', '..#.#', '####.', '..#..'], '#': ['.#.#.', '.#.#.', '#####', '.#.#.', '#####', '.#.#.', '.#.#.'],
+  '%': ['##..#', '##.#.', '....#', '...#.', '..#..', '.#...', '#..##'], '!': ['..#..', '..#..', '..#..', '..#..', '..#..', '.....', '..#..'],
+  '?': ['.###.', '#...#', '....#', '...#.', '..#..', '.....', '..#..'], '@': ['.###.', '#...#', '#.###', '#.#.#', '#....', '.###.', '.....'],
+  '·': ['.....', '.....', '.....', '.##..', '.##..', '.....', '.....'], '—': ['.....', '.....', '.....', '#####', '.....', '.....', '.....']
+};
+const CRC_TABLE = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; } return t; })();
+function pngChunk(type, data) {
+  const len = Buffer.alloc(4); len.writeUInt32BE(data.length, 0);
+  const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+  let crc = 0xffffffff; for (const b of body) crc = CRC_TABLE[(crc ^ b) & 0xff] ^ (crc >>> 8);
+  const c = Buffer.alloc(4); c.writeUInt32BE((crc ^ 0xffffffff) >>> 0, 0);
+  return Buffer.concat([len, body, c]);
+}
+function encodePng(w, h, rgba) {
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 6;
+  const raw = Buffer.alloc(h * (1 + w * 4));
+  for (let y = 0; y < h; y++) { raw[y * (1 + w * 4)] = 0; rgba.copy(raw, y * (1 + w * 4) + 1, y * w * 4, (y + 1) * w * 4); }
+  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), pngChunk('IHDR', ihdr), pngChunk('IDAT', zlib.deflateSync(raw, { level: 6 })), pngChunk('IEND', Buffer.alloc(0))]);
+}
+function cardData(ref) {
+  ref = String(ref || '');
+  if (ref.startsWith('orig-')) {
+    const code = ref.slice(5);
+    const o = originalFor(code); if (!o) return null;
+    const ed = editionFor(code);
+    return { ref, kind: 'original', title: o.title, creator: FLAGSHIP_NAME, standing: 'THE ORIGINAL — 1 OF 1', fp: o.fingerprint, mintedAt: new Date(o.mintedAt).getTime(), receiptRef: 'the originals registry', ownerName: o.ownerName, verifyRef: o.fingerprint, cover: { catalog: code }, editionKey: code, editionSize: ed ? ed.size : EDITION_DEFAULT_SIZE, claimed: ed ? ed.copies.length : 0, bookHref: '/catalog/' + code };
+  }
+  const fc = findCopy(ref);
+  if (fc) {
+    const { ed, copy } = fc;
+    return { ref, kind: 'copy', title: editionTitle(ed), creator: editionCreatorName(ed), standing: 'COPY NO. ' + copy.n + ' OF ' + ed.size, fp: copy.hash, mintedAt: copy.at, receiptRef: 'chain receipt #' + copy.receipt, ownerName: copy.ownerName, verifyRef: copy.id, cover: ed.kind === 'catalog' ? { catalog: ed.code } : { book: ed.bookId }, editionKey: ed.key, editionSize: ed.size, claimed: ed.copies.length, originalFp: editionOriginalFp(ed), spoken: !!copy.spoken, bookHref: ed.kind === 'catalog' ? '/catalog/' + ed.code : '/book/' + ed.bookId };
+  }
+  const b = state.books.find(x => x.id === ref);
+  if (b) {
+    const ed = editionFor(b.id);
+    const owner = memberById(b.ownerId);
+    return { ref, kind: 'original', title: b.title, creator: (memberById(b.creatorId) || {}).name || '', standing: 'THE ORIGINAL — 1 OF 1', fp: b.fingerprint, mintedAt: b.mintedAt, receiptRef: 'chain receipt #' + b.mintReceipt, ownerName: owner ? owner.name : '', verifyRef: b.fingerprint, cover: { book: b.id }, editionKey: b.id, editionSize: ed ? ed.size : EDITION_DEFAULT_SIZE, claimed: ed ? ed.copies.length : 0, bookHref: '/book/' + b.id };
+  }
+  return null;
+}
+function mintCardHtml(d, opts) {
+  const coverSrc = d.cover.catalog ? '/catcover/' + d.cover.catalog : '/cover/' + d.cover.book;
+  return `<div class="mintcard"><div class="mc-cover"><img src="${coverSrc}" alt="Cover of ${esc(d.title)}"></div>
+<div class="mc-body"><p class="mc-brand">THE MINT · CERTIFICATE</p>
+<h3 class="mc-title">${esc(d.title)}</h3>
+<p class="mc-creator">by ${esc(d.creator)}</p>
+<p class="mc-standing">${esc(d.standing)}</p>
+<table class="mc-facts">
+<tr><td>Fingerprint</td><td class="mono">${esc(shortFp(d.fp))}</td></tr>
+${d.originalFp ? `<tr><td>Stamped from</td><td class="mono">Original ${esc(shortFp(d.originalFp))}</td></tr>` : ''}
+<tr><td>Minted</td><td>${when(d.mintedAt)} · ${esc(d.receiptRef)}</td></tr>
+<tr><td>Current keeper</td><td>${esc(d.ownerName)}</td></tr>
+<tr><td>Numbered edition</td><td>${d.claimed} of ${d.editionSize} claimed · <a href="/edition/${esc(d.editionKey)}">the edition registry</a></td></tr>
+</table>
+<p class="mc-links"><a class="btn ghost" href="/verify?fp=${esc(d.verifyRef)}">Verify on the ledger</a> <a class="btn ghost" href="/card/${esc(d.ref)}.png">Download the card (PNG)</a>${opts && opts.standalone ? '' : ` <a class="btn ghost" href="/card/${esc(d.ref)}">The card page</a>`}</p>
+</div></div>`;
+}
+function coverRawForCard(d, w, h) {
+  return new Promise(resolve => {
+    let src = null, inputBuf = null;
+    if (d.cover.catalog) { inputBuf = catalogCoverBuffer(d.cover.catalog); if (!inputBuf) return resolve(null); }
+    else { const bp = path.join(FILES_DIR, d.cover.book + '.jpg'); const pp = path.join(FILES_DIR, d.cover.book + '.png'); if (fs.existsSync(bp)) src = bp; else if (fs.existsSync(pp)) src = pp; else return resolve(null); }
+    const args = ['-v', 'error'];
+    if (inputBuf) args.push('-i', 'pipe:0'); else args.push('-i', src);
+    args.push('-vf', 'scale=' + w + ':' + h + ':force_original_aspect_ratio=increase,crop=' + w + ':' + h, '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1');
+    const chunks = [];
+    let settled = false;
+    const done = buf => { if (!settled) { settled = true; resolve(buf); } };
+    try {
+      const proc = execFile('ffmpeg', args, { encoding: 'buffer', maxBuffer: 64 * 1024 * 1024, timeout: 20000 }, err => { try { if (err) return done(null); const buf = Buffer.concat(chunks.map(c => Buffer.isBuffer(c) ? c : Buffer.from(c))); done(buf.length === w * h * 3 ? buf : null); } catch (e) { done(null); } });
+      proc.stdout.on('data', c => chunks.push(c));
+      proc.on('error', () => done(null));
+      if (inputBuf) { proc.stdin.on('error', () => {}); proc.stdin.end(inputBuf); }
+    } catch (e) { done(null); }
+  });
+}
+const cardPngCache = new Map();
+async function renderCardPng(d) {
+  const cacheKey = d.ref + '|' + d.ownerName + '|' + d.fp + '|' + d.claimed;
+  if (cardPngCache.has(cacheKey)) return cardPngCache.get(cacheKey);
+  const W = 1200, H = 760;
+  const px = Buffer.alloc(W * H * 4);
+  const C = { bg: [23, 19, 16], panel: [34, 27, 22], copper: [208, 138, 62], gold: [240, 178, 105], ink: [243, 233, 210], dim: [184, 168, 136], line: [74, 58, 40] };
+  function fill(x, y, w, h, c) { for (let j = Math.max(0, y); j < Math.min(H, y + h); j++) for (let i = Math.max(0, x); i < Math.min(W, x + w); i++) { const k = (j * W + i) * 4; px[k] = c[0]; px[k + 1] = c[1]; px[k + 2] = c[2]; px[k + 3] = 255; } }
+  fill(0, 0, W, H, C.bg);
+  fill(16, 16, W - 32, 5, C.copper); fill(16, H - 21, W - 32, 5, C.copper); fill(16, 16, 5, H - 32, C.copper); fill(W - 21, 16, 5, H - 32, C.copper);
+  fill(30, 30, W - 60, 2, C.line); fill(30, H - 32, W - 60, 2, C.line); fill(30, 30, 2, H - 60, C.line); fill(W - 32, 30, 2, H - 60, C.line);
+  function text(str, x, y, scale, c) {
+    let cx = x;
+    for (const ch0 of String(str)) {
+      const ch = ch0.toUpperCase(); const g = FONT5x7[ch] || FONT5x7['?'];
+      for (let r = 0; r < 7; r++) for (let col = 0; col < 5; col++) if (g[r][col] === '#') fill(cx + col * scale, y + r * scale, scale, scale, c);
+      cx += 6 * scale;
+    }
+    return cx;
+  }
+  const tw = (str, scale) => String(str).length * 6 * scale;
+  function wrap(str, scale, maxW) {
+    const words = String(str).split(/\s+/); const lines = []; let cur = '';
+    for (const w of words) { const t = cur ? cur + ' ' + w : w; if (tw(t, scale) > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+  /* cover block */
+  const covW = 380, covH = 380, covX = 64, covY = 96;
+  const raw = await coverRawForCard(d, covW, covH);
+  if (raw) { for (let j = 0; j < covH; j++) for (let i = 0; i < covW; i++) { const s = (j * covW + i) * 3, k = ((covY + j) * W + covX + i) * 4; px[k] = raw[s]; px[k + 1] = raw[s + 1]; px[k + 2] = raw[s + 2]; px[k + 3] = 255; } }
+  else { fill(covX, covY, covW, covH, C.panel); const ch = (d.title || 'M').trim().charAt(0).toUpperCase(); text(ch, covX + covW / 2 - 15 * 6, covY + covH / 2 - 15 * 7, 30, C.copper); }
+  fill(covX, covY + covH + 14, covW, 2, C.line);
+  text('THE MINT', covX, covY + covH + 34, 3, C.dim);
+  /* facts column */
+  const X = 500; let y = 100;
+  text('THE MINT', X, y, 4, C.gold); y += 44;
+  text('CERTIFICATE OF MINTING', X, y, 2, C.dim); y += 42;
+  for (const line of wrap(d.title, 5, W - X - 60).slice(0, 3)) { text(line, X, y, 5, C.ink); y += 48; }
+  y += 6; text('BY ' + d.creator, X, y, 3, C.dim); y += 52;
+  for (const line of wrap(d.standing, 6, W - X - 60).slice(0, 2)) { text(line, X, y, 6, C.gold); y += 58; }
+  y += 14;
+  const fact = (label, value, c) => { text(label, X, y, 2, C.dim); text(value, X + 210, y, 2, c || C.ink); y += 30; };
+  fact('FINGERPRINT', shortFp(d.fp));
+  if (d.originalFp) fact('STAMPED FROM', 'ORIGINAL ' + shortFp(d.originalFp));
+  fact('MINTED', new Date(d.mintedAt).toISOString().slice(0, 10) + ' · ' + d.receiptRef.toUpperCase());
+  fact('KEEPER', d.ownerName);
+  fact('EDITION', d.claimed + ' OF ' + d.editionSize + ' CLAIMED');
+  y += 16;
+  text('VERIFY THIS CARD ON THE LEDGER:', X, y, 2, C.dim); y += 30;
+  text('THE-MINT.ONRENDER.COM/VERIFY?FP=', X, y, 2, C.copper); y += 26;
+  for (let i = 0; i < d.verifyRef.length; i += 48) { text(d.verifyRef.slice(i, i + 48), X, y, 2, C.copper); y += 26; }
+  const png = encodePng(W, H, px);
+  if (cardPngCache.size > 60) cardPngCache.delete(cardPngCache.keys().next().value);
+  cardPngCache.set(cacheKey, png);
+  return png;
 }
 
 
@@ -458,6 +772,7 @@ function freshState() {
     orders: [],         // production queue {id,memberId,at,status,brief,creditCost,bookId,refusal}
     books: [],          // minted books {id,title,creatorId,description,genre,runtimeSec,runtimeSource,file,coverFile,fingerprint,deliveryToken,mintedAt,mintReceipt,ownerId,edition}
     originals: [],      // Phase 7: the catalog originals registry {id,code,title,fingerprint,runtimeSec,bytes,edition,ownerName,mintedAt,history} — rebuilt from ORIGINALS_SEED at boot
+    editions: [],       // Phase 8: numbered editions {key,kind,code,bookId,size,spoken,copies:[{id,n,hash,ownerId,ownerName,at,receipt,spoken,file}]} — catalog editions rebuilt from EDITIONS_SEED at boot, member editions born with their book
     listings: [],       // {id,bookId,sellerId,priceCents,status,at,decidedAt}
     sales: [],          // {id,listingId,bookId,buyerId,sellerId,priceCents,status,at,landedCents,creatorCents,houseCents,completedAt}
     earnings: [],       // {id,memberId,at,cents,kind,saleId,bookId}
@@ -824,6 +1139,21 @@ a.typecard:hover{transform:translateY(-3px);border-color:var(--copper);box-shado
 a.typecard b{font-weight:normal;font-size:1rem;line-height:1.3}
 .typeglyph{width:42px;height:42px;border-radius:50%;border:1.5px solid var(--copper);color:var(--copper2);display:flex;align-items:center;justify-content:center;font-size:1.2rem;background:#171310;margin-bottom:6px;font-family:Georgia,serif}
 @media (max-width:760px){.types{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
+/* ---- Phase 8: THE MINT CARD + numbered editions ---- */
+.mintcard{display:flex;gap:20px;flex-wrap:wrap;border:1.5px solid var(--copper);border-radius:14px;padding:18px 20px;margin:18px 0;background:linear-gradient(150deg,#332619,#1d1611 70%);box-shadow:0 12px 30px rgba(0,0,0,.45),inset 0 0 0 1px rgba(240,178,105,.16)}
+.mintcard .mc-cover{flex:0 0 190px}
+.mintcard .mc-cover img{width:190px;height:190px;object-fit:cover;border-radius:10px;border:1px solid var(--copper);display:block;background:#000}
+.mintcard .mc-body{flex:1 1 340px;min-width:280px}
+.mc-brand{margin:0;letter-spacing:.3em;color:var(--copper);font-size:.74rem}
+.mc-title{margin:.15em 0 .05em;font-size:1.55rem;color:var(--ink);font-weight:normal;line-height:1.25}
+.mc-creator{margin:.1em 0;color:var(--dim)}
+.mc-standing{margin:.45em 0 .2em;font-size:1.3rem;letter-spacing:.1em;color:var(--copper2);text-shadow:0 2px 12px rgba(208,138,62,.35)}
+.mc-facts{margin:6px 0}
+.mc-facts td:first-child{color:var(--dim);white-space:nowrap;width:150px}
+.mc-links{margin:.8em 0 0}
+.editionline{margin:.6em 0 0}
+.copyrow td:first-child{white-space:nowrap}
+@media (max-width:640px){.mintcard .mc-cover{flex-basis:140px}.mintcard .mc-cover img{width:140px;height:140px}}
 `;
 function layout(title, member, body) {
   const nav = member
@@ -844,6 +1174,8 @@ function counts() {
     listings: state.listings.filter(l => l.status === 'approved').length,
     catalog: FLAGSHIP_CATALOG.length,
     originals: (state.originals || []).length,
+    editions: (state.editions || []).length,
+    copies: (state.editions || []).reduce((a, e) => a + (e.copies || []).length, 0),
     sales: state.counters.salesCompleted
   };
 }
@@ -973,6 +1305,10 @@ function bookPage(member, b) {
 </table>${buyBlock}
 <p><a href="/verify?fp=${esc(b.fingerprint)}">Verify this mint on the house ledger →</a></p></div></div>
 ${memberOriginalPanel(b, listing)}
+${(() => { const d = cardData(b.id); return d ? mintCardHtml(d) : ''; })()}
+${(() => { const ed = editionFor(b.id); if (!ed || !ed.copies.length) return ''; return `<div class="card"><h2>Numbered copies of this book (${ed.copies.length} of ${ed.size})</h2>
+<table><tr><th>Copy</th><th>Keeper</th><th>Stamped file fingerprint</th><th></th></tr>${ed.copies.map(cp => `<tr class="copyrow"><td><b>Copy No. ${cp.n} of ${ed.size}</b></td><td>${esc(cp.ownerName)}</td><td class="mono">${esc(shortFp(cp.hash))}</td><td><a href="/card/${cp.id}">its Mint Card</a> · <a href="/verify?fp=${esc(cp.hash)}">verify</a></td></tr>`).join('')}</table>
+<p class="small">Every numbered copy is a separate stamped file, struck here at The Mint and recorded on the ledger — <a href="/edition/${esc(ed.key)}">the edition registry</a> carries the whole run.</p></div>`; })()}
 <div class="card"><h2>Ownership history — from the chain</h2><table>${hist || '<tr><td>No records.</td></tr>'}</table></div>
 <script>async function buyBook(id){const m=document.getElementById('buyMsg');const r=await fetch('/api/buy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({listingId:id})});const j=await r.json().catch(()=>({}));
  if(!j.ok){m.innerHTML='<span class="err">'+(j.error||'Could not claim this book.')+'</span>';return} m.innerHTML='<span class="ok">'+j.message+'</span>';setTimeout(()=>location.reload(),2500)}</script>`);
@@ -983,7 +1319,23 @@ function verifyPage(member, fp) {
     const q = String(fp).trim().toLowerCase();
     const b = state.books.find(x => x.fingerprint === q) || state.books.find(x => x.id === String(fp).trim());
     const o = !b ? originalByFp(q) : null;
-    if (o) {
+    const fc = (!b && !o) ? findCopy(fp) : null;
+    if (fc) {
+      const { ed, copy } = fc;
+      const d = cardData(copy.id);
+      result = `<div class="card"><p><span class="badge green">ON THE LEDGER · NUMBERED COPY</span></p>
+<h2>COPY No. ${copy.n} of ${ed.size} of “${esc(editionTitle(ed))}”</h2>
+<p><b>COPY No. ${copy.n} of ${ed.size}</b> of <a href="${esc(d.bookHref)}">${esc(editionTitle(ed))}</a> — stamped from the Original <span class="mono">${esc(shortFp(editionOriginalFp(ed)))}</span> — held by <b>${esc(copy.ownerName)}</b>.</p>
+<table><tr><td>Creator</td><td>${esc(editionCreatorName(ed))}</td></tr>
+<tr><td>Standing</td><td>Copy No. ${copy.n} of ${ed.size}${copy.spoken ? ' · with the spoken stamp' : ''}</td></tr>
+<tr><td>Issued</td><td>${when(copy.at)} · chain receipt #${copy.receipt}</td></tr>
+<tr><td>Stamped file fingerprint</td><td class="mono">${esc(copy.hash)}</td></tr>
+<tr><td>The Original</td><td class="mono">${esc(editionOriginalFp(ed))}</td></tr>
+<tr><td>Edition</td><td>${ed.copies.length} of ${ed.size} claimed · <a href="/edition/${esc(ed.key)}">the edition registry</a></td></tr></table>
+<p><a href="/verify?fp=${esc(editionOriginalFp(ed))}">Verify the Original this copy was stamped from →</a> · <a href="/card/${copy.id}">This copy's Mint Card →</a></p>
+<p class="small">This is a numbered, stamped copy struck at The Mint: its number lives inside the audio file itself (an ID3 stamp) and its file fingerprint stands on the ledger. Copies of this book sold anywhere else — Payhip included — are ordinary prints: not numbered, no stamp, and their fingerprints will not resolve here. The full chain verifies end to end: ${verifyChain().ok ? '<span class="ok">INTACT — ' + state.receipts.length + ' receipts, no breaks.</span>' : '<span class="err">BROKEN — see the house.</span>'}</p></div>`;
+    }
+    else if (o) {
       result = `<div class="card"><p><span class="badge green">ON THE LEDGER · THE ORIGINAL</span></p>
 <h2><a href="/catalog/${o.code}">${esc(o.title)}</a></h2>
 <table><tr><td>Creator</td><td>Steven E. Hall</td></tr>
@@ -1012,6 +1364,34 @@ function verifyPage(member, fp) {
   return layout('Verify a Mint', member, `<h1>Verify a Mint</h1>
 <p>Every book this house delivers is fingerprinted and struck onto its ledger. Paste a book's SHA-256 fingerprint below — or take a hash of your own copy of the MP3 file and compare — and the house will show you the mint record and every hand the book has passed through.</p>
 <form method="GET" action="/verify"><label>Fingerprint (or book id)</label><input name="fp" value="${esc(fp || '')}" class="mono"><p><button>Check the ledger</button></p></form>${result}`);
+}
+
+/* Phase 8: the edition registry page — public, like /verify. Every
+   number, keeper, and stamped-file fingerprint of one book's numbered
+   edition, with the honesty line about prints sold elsewhere. */
+function editionPage(member, ed) {
+  const title = editionTitle(ed);
+  const fp = editionOriginalFp(ed);
+  const done = ed.copies.length >= ed.size;
+  const bookHref = ed.kind === 'catalog' ? '/catalog/' + ed.code : '/book/' + ed.bookId;
+  return layout('Edition registry — ' + title, member, `<h1>The numbered edition</h1>
+<p class="small"><a href="${bookHref}">← ${esc(title)}</a> · <a href="/verify?fp=${esc(fp)}">Verify the Original</a></p>
+<div class="card"><h2>${esc(title)}</h2>
+<p>by ${esc(editionCreatorName(ed))} · The Original: <span class="mono">${esc(shortFp(fp))}</span> — <a href="/verify?fp=${esc(fp)}">on the ledger</a></p>
+<p><span class="badge${done ? ' green' : ''}">${ed.copies.length} OF ${ed.size} CLAIMED</span>${done ? ' <b>Edition complete — all ' + ed.size + ' copies claimed.</b> No further copies of this edition will ever be struck.' : ''}</p>
+${ed.copies.length ? `<table><tr><th>Copy</th><th>Keeper</th><th>Issued</th><th>Stamped file fingerprint</th><th></th></tr>${ed.copies.map(cp => `<tr class="copyrow"><td><b>No. ${cp.n}</b></td><td>${esc(cp.ownerName)}</td><td>${when(cp.at)}</td><td class="mono">${esc(shortFp(cp.hash))}</td><td><a href="/card/${cp.id}">Mint Card</a> · <a href="/verify?fp=${esc(cp.hash)}">verify</a></td></tr>`).join('')}</table>` : '<p>No copies struck yet. The first numbered copy of this book will stand here the moment the house issues it.</p>'}
+<p class="small">How a numbered copy comes to be: the house takes the book's master recording, stamps the copy's number inside the audio file itself (an ID3 stamp carrying the number and the Original's fingerprint — plus, where the deck has the spoken stamp on, a short spoken line at the very start), fingerprints the stamped file, and writes the copy on the ledger under its keeper's name. Numbers issue in order and are never reused.</p>
+<p class="small"><b>Prints elsewhere:</b> copies of this book sold on Payhip are ordinary prints — Payhip delivers one fixed file to every buyer, so those copies are not numbered and carry no stamp. Numbered, stamped copies exist only where The Mint itself delivers the file.</p>
+</div>
+${(() => { const d = cardData(ed.kind === 'catalog' ? 'orig-' + ed.code : ed.bookId); return d ? mintCardHtml(d) : ''; })()}`);
+}
+function cardPage(member, ref) {
+  const d = cardData(ref);
+  if (!d) return null;
+  return layout('Mint Card — ' + d.title, member, `<h1>The Mint Card</h1>
+<p class="small"><a href="${esc(d.bookHref)}">← ${esc(d.title)}</a> · <a href="/edition/${esc(d.editionKey)}">the edition registry</a> · <a href="/verify?fp=${esc(d.verifyRef)}">verify on the ledger</a></p>
+${mintCardHtml(d, { standalone: true })}
+<p class="small">This card is drawn from the house registry at the moment you open it — never a frozen print. When the item changes hands, the keeper named here changes with it. The card itself carries public facts only; the audiobook stays in its keeper's library.</p>`);
 }
 
 /* Phase 6: the commission desk — one fields renderer for both views, so a
@@ -1208,7 +1588,7 @@ function profilePage(member) {
   const earnedTotal = myEarnings.reduce((a, e) => a + e.cents, 0);
   const player = b => `<div class="card"><h3 style="margin-top:0"><a href="/book/${b.id}">${esc(b.title)}</a> <span class="badge">1 OF 1</span></h3>
 <audio controls preload="none" src="/stream/${b.id}"></audio>
-<p class="small">${mmss(b.runtimeSec)} · minted ${when(b.mintedAt)} · fingerprint <span class="mono">${esc(b.fingerprint.slice(0, 20))}…</span> · <a href="/download/${b.id}">download</a> · <a href="/verify?fp=${esc(b.fingerprint)}">verify</a></p>
+<p class="small">${mmss(b.runtimeSec)} · minted ${when(b.mintedAt)} · fingerprint <span class="mono">${esc(b.fingerprint.slice(0, 20))}…</span> · <a href="/download/${b.id}">download</a> · <a href="/verify?fp=${esc(b.fingerprint)}">verify</a> · <a href="/card/${b.id}">Mint Card</a></p>
 ${b.ownerId === member.id ? `<form onsubmit="return listBook(this,'${b.id}')"><label>List it on the Community Shelf — your price (USD)</label><input name="price" type="number" min="1" step="0.01" required style="max-width:160px"> <button class="ghost">Offer it for sale</button> <span class="small" id="lb-${b.id}"></span></form>` : ''}</div>`;
   return layout('My Library', member, `<h1>${esc(member.name)} — My Library</h1>
 <p><span class="badge">${member.membership.status === 'test' ? 'MEMBERSHIP · TEST MODE' : 'MEMBERSHIP · ' + esc(member.membership.status.toUpperCase())}</span>
@@ -1216,6 +1596,9 @@ ${b.ownerId === member.id ? `<form onsubmit="return listBook(this,'${b.id}')"><l
 ${member.password ? '' : '<div class="card"><h2>Set your password</h2><p class="small">You signed in with your member key. Set a password and the front door will let you in with email + password from now on.</p><form onsubmit="return setPw(this)"><label>New password</label><input name="password" type="password" minlength="8" required><p><button>Set password</button></p><p class="small" id="pwMsg"></p></form></div>'}
 <h2>Your books — the only copies there are</h2>
 ${owned.length ? owned.map(player).join('') : '<div class="card"><p>No books in your library yet. <a href="/make">Commission your first</a> — or claim one from <a href="/store">the Community Shelf</a>.</p></div>'}
+${(() => { const mine = []; for (const ed of (state.editions || [])) for (const cp of (ed.copies || [])) if (cp.ownerId === member.id) mine.push({ ed, cp }); if (!mine.length) return ''; return `<h2>Your numbered copies — stamped, and yours alone</h2>${mine.map(({ ed, cp }) => `<div class="card"><h3 style="margin-top:0"><a href="${ed.kind === 'catalog' ? '/catalog/' + ed.code : '/book/' + ed.bookId}">${esc(editionTitle(ed))}</a> <span class="badge">COPY NO. ${cp.n} OF ${ed.size}</span></h3>
+<audio controls preload="none" src="/stream-copy/${cp.id}"></audio>
+<p class="small">Stamped copy No. ${cp.n} of ${ed.size} · issued ${when(cp.at)} · its file fingerprint <span class="mono">${esc(cp.hash.slice(0, 20))}…</span> · <a href="/download-copy/${cp.id}">download</a> · <a href="/verify?fp=${esc(cp.hash)}">verify</a> · <a href="/card/${cp.id}">Mint Card</a> · <a href="/edition/${esc(ed.key)}">the edition registry</a></p></div>`).join('')}`; })()}
 ${mintedByMe.filter(b => b.ownerId !== member.id).length ? `<h2>Minted by you, kept by others now</h2>${mintedByMe.filter(b => b.ownerId !== member.id).map(b => `<div class="card"><p><a href="/book/${b.id}">${esc(b.title)}</a> — now kept by ${esc((memberById(b.ownerId) || {}).name || 'another keeper')}</p></div>`).join('')}` : ''}
 <h2>Your commissions</h2>
 ${myOrders.length ? `<div class="card"><table><tr><th>When</th><th>Book</th><th>Status</th><th>Credits</th></tr>${myOrders.map(o => `<tr><td>${when(o.at)}</td><td>${o.bookId ? `<a href="/book/${o.bookId}">${esc(o.brief.workingTitle)}</a>` : esc(o.brief.workingTitle)}</td><td>${esc(o.status.toUpperCase())}${o.status === 'refused' ? ' — ' + esc(o.refusal || '') : ''}</td><td>${o.creditCost}</td></tr>`).join('')}</table></div>` : '<div class="card"><p>No commissions yet.</p></div>'}
@@ -1282,6 +1665,8 @@ function originalPanel(c) {
 <tr><td>Status</td><td>Held by the creator</td></tr>
 <tr><td>Fingerprint (SHA-256)</td><td class="mono">${esc(shortFp(o.fingerprint))}</td></tr>
 </table>
+${(() => { const ed = editionFor(c.code); if (!ed) return ''; const done = ed.copies.length >= ed.size; return `<p class="editionline"><b>Numbered edition: ${ed.copies.length} of ${ed.size} claimed</b> · <a href="/edition/${esc(ed.key)}">the edition registry →</a>${done ? '<br><span class="badge green">EDITION COMPLETE — ALL ' + ed.size + ' COPIES CLAIMED</span>' : ''}</p>
+<p class="small">This original also carries a numbered edition of ${ed.size}: copies struck and delivered only here at The Mint, each one stamped with its number inside its own audio file and recorded on the ledger. Copies of this book sold on Payhip are ordinary prints — they are not numbered and carry no stamp.</p>`; })()}
 <details><summary class="small">The full fingerprint</summary><p class="mono">${esc(o.fingerprint)}</p></details>
 <p style="margin:.7em 0 0"><a class="btn ghost" href="/verify?fp=${esc(o.fingerprint)}">Verify this original on the ledger →</a></p></div>`;
 }
@@ -1295,6 +1680,8 @@ function memberOriginalPanel(b, listing) {
 <tr><td>Status</td><td>${listing ? 'On the Community Shelf — the original itself is offered for sale' : 'Held by its keeper'}</td></tr>
 <tr><td>Fingerprint (SHA-256)</td><td class="mono">${esc(shortFp(b.fingerprint))}</td></tr>
 </table>
+${(() => { const ed = editionFor(b.id); if (!ed) return ''; const done = ed.copies.length >= ed.size; return `<p class="editionline"><b>Numbered edition: ${ed.copies.length} of ${ed.size} claimed</b> · <a href="/edition/${esc(ed.key)}">the edition registry →</a>${done ? '<br><span class="badge green">EDITION COMPLETE — ALL ' + ed.size + ' COPIES CLAIMED</span>' : ''}</p>
+<p class="small">This original also carries a numbered edition of ${ed.size}: copies struck and delivered only here at The Mint, each one stamped with its number inside its own audio file and recorded on the ledger. Any copy of this book sold on Payhip is an ordinary print — not numbered, and it carries no stamp.</p>`; })()}
 <details><summary class="small">The full fingerprint</summary><p class="mono">${esc(b.fingerprint)}</p></details>
 <p style="margin:.7em 0 0"><a class="btn ghost" href="/verify?fp=${esc(b.fingerprint)}">Verify this original on the ledger →</a></p></div>`;
 }
@@ -1337,6 +1724,7 @@ ${originalFor(c.code)
   : '<p class="small"><b>This is a copy</b>, sold on Payhip. The original of this book has not been minted yet.</p>'}
 </div></div>
 ${originalPanel(c)}
+${originalFor(c.code) ? mintCardHtml(cardData('orig-' + c.code)) : ''}
 ${typesGallery('/creator/' + FLAGSHIP_SLUG)}`);
 }
 function creatorPage(member, c, q) {
@@ -1399,6 +1787,22 @@ function masterPage(owner) {
 <p class="small"><b>Read this plainly:</b> on a free, diskless Render service the state file and the book files live on an ephemeral disk and a redeploy restarts the house from its seed — owner and settings return (the owner key is pinned by the MINT_OWNER_KEY environment value and reconciled every boot; settings fall back to the house defaults below), but members, books, and the chain begin again from a named genesis receipt. That is the SERUM .11 wound, documented here on day one instead of discovered later. The durable cures, when Steven orders them: a paid persistent disk, or the Postgres state path. Until then: download the audit bundle after any day with real mints in it — the bundle is the house's memory, restorable whole.</p></div>
 <div class="card"><h2>The originals registry (${(state.originals || []).length})</h2>
 <p class="small">Phase 7: every standing catalog book whose real master recording was found on this machine stands here as a minted 1-of-1 ORIGINAL, owner Steven E. Hall — fingerprints computed from the master files on 2026-11-29 and pinned in the boot seed, so the registry restores whole after every reseed. Books with no single master file (the five Lady's Feet volumes, the two Complete Bundles) carry no fingerprint and read "Original not yet minted" on their pages. Each catalog page shows its original; verify any fingerprint at <a href="/verify">Verify a Mint</a>.</p></div>
+<div class="card"><h2>Numbered editions — the stamp desk (${(state.editions || []).length})</h2>
+<p class="small">Phase 8: every minted original carries a numbered edition (default ${EDITION_DEFAULT_SIZE} — Steven's number). Issuing a copy takes the next number in order (never reused), stamps it <b>inside the delivered MP3</b> (ID3 COMM + the dedicated MINT-COPY frame, carrying the number and the Original's fingerprint), fingerprints the stamped file, and writes the copy on the chain under its keeper. The size may be set any time before copies exist; afterwards it may grow but never shrink below the issued count (every change is struck on the chain). The <b>spoken stamp</b> is a per-book toggle (default OFF): when ON, an issue must attach the short rendered line — "Copy number N." in the house voices — and the house prepends it before the book proper; the stamped fingerprint covers the final file. For a catalog book the issue desk takes the master MP3 upload and <b>refuses any file that does not hash to the minted Original</b>; for a member book the master already stands in the house. Persistence, plainly: catalog editions + pinned copies restore from the seed whole; copies issued here beyond the seed live in state + house files under the house's documented free-tier limit — pin the important ones into the seed by build, and keep the audit bundle.</p>
+${(() => { const memOpts = sel => state.members.map(m => `<option value="${m.id}"${m.id === sel ? ' selected' : ''}>${esc(m.name)}</option>`).join('');
+  const eds = (state.editions || []).slice().sort((a, b) => (a.kind === b.kind ? editionTitle(a).localeCompare(editionTitle(b)) : a.kind === 'member' ? -1 : 1));
+  if (!eds.length) return '<p>No editions yet.</p>';
+  return `<table><tr><th>Book</th><th>Edition size</th><th>Spoken stamp</th><th>Claimed</th><th>Issue the next copy</th></tr>${eds.map(ed => `<tr><td><a href="/edition/${esc(ed.key)}">${esc(editionTitle(ed))}</a><br><span class="small">${ed.kind === 'catalog' ? 'catalog original' : 'member book'} · Original <span class="mono">${esc(shortFp(editionOriginalFp(ed)))}</span></span></td>
+<td><input id="esz-${esc(ed.key)}" type="number" min="1" max="10000" value="${ed.size}" style="max-width:80px"> <button class="ghost" onclick="edSetSize('${esc(ed.key)}')">Set</button></td>
+<td>${ed.spoken ? '<span class="badge green">ON</span>' : '<span class="badge">OFF</span>'} <button class="ghost" onclick="edToggleSpoken('${esc(ed.key)}',${ed.spoken ? 'false' : 'true'})">${ed.spoken ? 'Turn off' : 'Turn on'}</button></td>
+<td>${ed.copies.length} of ${ed.size}${ed.copies.length >= ed.size ? '<br><span class="badge green">COMPLETE</span>' : ''}</td>
+<td>${ed.copies.length >= ed.size ? '<span class="small">Edition complete.</span>' : `<details><summary class="small">Issue copy No. ${nextCopyNo(ed)}</summary>
+<label>To member</label><select id="eto-${esc(ed.key)}">${memOpts(owner.id)}</select>
+${ed.kind === 'catalog' ? `<label>Master MP3 (must hash to the Original)</label><input id="emaster-${esc(ed.key)}" type="file" accept=".mp3,audio/mpeg">` : ''}
+${ed.spoken ? `<label>Spoken line — "Copy number ${nextCopyNo(ed)}." (rendered, MP3)</label><input id="espoken-${esc(ed.key)}" type="file" accept=".mp3,audio/mpeg">` : ''}
+<p><button onclick="edIssue('${esc(ed.key)}','${ed.kind}')">Stamp &amp; issue copy No. ${nextCopyNo(ed)}</button></p><p class="small" id="emsg-${esc(ed.key)}"></p></details>`}</td></tr>
+${ed.copies.length ? `<tr><td colspan="5"><table><tr><th>Copy</th><th>Keeper</th><th>Stamped fingerprint</th><th>Card</th><th>Transfer to</th></tr>${ed.copies.map(cp => `<tr class="copyrow"><td>No. ${cp.n}</td><td>${esc(cp.ownerName)}</td><td class="mono">${esc(shortFp(cp.hash))}</td><td><a href="/card/${cp.id}">Mint Card</a></td><td><select id="tcp-${cp.id}">${memOpts(cp.ownerId)}</select> <button class="ghost" onclick="edTransfer('${cp.id}')">Transfer</button></td></tr>`).join('')}</table></td></tr>` : ''}`).join('')}</table>`; })()}
+</div>
 <div class="card"><h2>Production queue (${queue.length})</h2>
 ${queue.length ? `<table><tr><th>When</th><th>Member</th><th>Brief</th><th>Cost</th><th>Status</th><th>Work it</th></tr>${queue.map(o => { const m = memberById(o.memberId); return `<tr><td>${when(o.at)}</td><td>${esc(m ? m.name : '')}<br><span class="small">${esc(m ? m.email : '')}</span></td>
 <td><b>${esc(o.brief.workingTitle)}</b> · ${esc(o.brief.genre)} · ${esc(o.brief.lengthTier)} · ${esc(o.brief.voices)} · ${esc(o.brief.format)}${o.brief.seriesName ? ' · series: ' + esc(o.brief.seriesName) : ''}<br><span class="small">Mood: ${esc(o.brief.mood || '—')}</span><br><span class="small">${esc(o.brief.notes || '')}</span></td>
@@ -1462,6 +1866,15 @@ async function deliver(id){const m=document.getElementById('dm-'+id);m.textConte
  m.textContent='Delivering & minting…';
  const j=await jpost('/api/master/deliver',{orderId:id,title:document.getElementById('dt-'+id).value,description:document.getElementById('dd-'+id).value,mp3Base64:mp3,coverBase64:cover});
  if(j.ok){m.innerHTML='<span class="ok">Delivered & minted. Fingerprint '+j.fingerprint.slice(0,20)+'…</span>';setTimeout(()=>location.reload(),1500)}else m.innerHTML='<span class="err">'+(j.error||'Delivery failed.')+'</span>'}
+async function edSetSize(key){const v=parseInt(document.getElementById('esz-'+key).value||'0',10);const j=await jpost('/api/master/edition/size',{key,size:v});if(j.ok)location.reload();else alert(j.error||'Failed.')}
+async function edToggleSpoken(key,on){const j=await jpost('/api/master/edition/spoken',{key,on});if(j.ok)location.reload();else alert(j.error||'Failed.')}
+async function edIssue(key,kind){const m=document.getElementById('emsg-'+key);m.textContent='Stamping…';
+ const body={key,toMemberId:document.getElementById('eto-'+key).value};
+ if(kind==='catalog'){const mf=document.getElementById('emaster-'+key);const mb=await readFileB64(mf);if(!mb){m.innerHTML='<span class="err">Choose the master MP3 first — a catalog copy is stamped from the book\'s true master.</span>';return}body.masterBase64=mb}
+ const sf=document.getElementById('espoken-'+key);if(sf){const sb=await readFileB64(sf);if(sb)body.spokenBase64=sb}
+ const j=await jpost('/api/master/copy/issue',body);
+ if(j.ok){m.innerHTML='<span class="ok">Copy No. '+j.n+' issued — stamped fingerprint '+j.hash.slice(0,20)+'…</span>';setTimeout(()=>location.reload(),1600)}else m.innerHTML='<span class="err">'+(j.error||'Issue failed.')+'</span>'}
+async function edTransfer(copyId){const sel=document.getElementById('tcp-'+copyId);const j=await jpost('/api/master/copy/transfer',{copyId,toMemberId:sel.value});if(j.ok)location.reload();else alert(j.error||'Failed.')}
 async function saveSettings(f){const body={testMode:f.testMode.value==='true',membershipPriceCents:Math.round(parseFloat(f.membershipPrice.value||'0')*100),creditsPerMonth:parseInt(f.creditsPerMonth.value||'0',10),bookCosts:{short:parseInt(f.costShort.value||'0',10),standard:parseInt(f.costStandard.value||'0',10),long:parseInt(f.costLong.value||'0',10)},splitPercent:parseInt(f.splitPercent.value||'50',10),paypalEmail:f.paypalEmail.value};
  const j=await jpost('/api/master/settings',body);document.getElementById('setMsg').innerHTML=j.ok?'<span class="ok">Saved — receipt #'+j.receipt+'.</span>':'<span class="err">'+(j.error||'Failed.')+'</span>';return false}
 </script>`);
@@ -1554,6 +1967,24 @@ const server = http.createServer(async (req, res) => {
       if (!b) return send(res, 404, 'text/html', layout('Not found', sessionMember(req), '<h1>404</h1><p>That book is not in this house.</p>'));
       return send(res, 200, 'text/html', bookPage(sessionMember(req), b));
     }
+    if (p.startsWith('/edition/') && req.method === 'GET') {
+      const ed = editionFor(decodeURIComponent(p.slice('/edition/'.length)));
+      if (!ed) return send(res, 404, 'text/html', layout('Not found', sessionMember(req), '<h1>404</h1><p>That edition is not on this registry.</p>'));
+      return send(res, 200, 'text/html', editionPage(sessionMember(req), ed));
+    }
+    if (p.startsWith('/card/') && req.method === 'GET') {
+      const raw = decodeURIComponent(p.slice('/card/'.length));
+      if (raw.endsWith('.png')) {
+        const d = cardData(raw.slice(0, -4));
+        if (!d) return send(res, 404, 'text/plain', 'No such Mint Card.');
+        const png = await renderCardPng(d);
+        res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': png.length, 'Cache-Control': 'no-cache' });
+        return res.end(png);
+      }
+      const page = cardPage(sessionMember(req), raw);
+      if (!page) return send(res, 404, 'text/html', layout('Not found', sessionMember(req), '<h1>404</h1><p>That Mint Card does not exist — no such item stands on the registry.</p>'));
+      return send(res, 200, 'text/html', page);
+    }
     if (p.startsWith('/cover/') && req.method === 'GET') {
       const b = state.books.find(x => x.id === p.slice('/cover/'.length));
       if (b && b.coverFile && fs.existsSync(path.join(FILES_DIR, b.coverFile))) {
@@ -1601,6 +2032,36 @@ const server = http.createServer(async (req, res) => {
         return fs.createReadStream(file, { start, end }).pipe(res);
       }
       res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Content-Length': stat.size });
+      return fs.createReadStream(file).pipe(res);
+    }
+    /* ----- numbered copies: stream + download (the copy's keeper only) ----- */
+    if (p.startsWith('/stream-copy/') && req.method === 'GET') {
+      const m = sessionMember(req);
+      const fc = findCopy(p.slice('/stream-copy/'.length));
+      if (!fc) return sendJson(res, 404, { ok: false });
+      if (!m || fc.copy.ownerId !== m.id) return sendJson(res, 403, { ok: false, error: 'Only this copy\'s keeper can stream it.' });
+      const file = path.join(FILES_DIR, fc.copy.file);
+      if (!fs.existsSync(file)) return sendJson(res, 404, { ok: false, error: 'The copy file is missing from the house.' });
+      const stat = fs.statSync(file);
+      const range = req.headers.range;
+      if (range) {
+        const parts = /bytes=(\d*)-(\d*)/.exec(range);
+        const start = parts && parts[1] ? parseInt(parts[1], 10) : 0;
+        const end = parts && parts[2] ? Math.min(parseInt(parts[2], 10), stat.size - 1) : stat.size - 1;
+        res.writeHead(206, { 'Content-Type': 'audio/mpeg', 'Content-Range': `bytes ${start}-${end}/${stat.size}`, 'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1 });
+        return fs.createReadStream(file, { start, end }).pipe(res);
+      }
+      res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Content-Length': stat.size });
+      return fs.createReadStream(file).pipe(res);
+    }
+    if (p.startsWith('/download-copy/') && req.method === 'GET') {
+      const fc = findCopy(p.slice('/download-copy/'.length));
+      if (!fc) return send(res, 404, 'text/html', 'Not found');
+      const m = sessionMember(req);
+      if (!m || fc.copy.ownerId !== m.id) return send(res, 403, 'text/html', layout('Held', m, '<h1>This download is not yours</h1><p>A numbered copy downloads only for its own keeper.</p>'));
+      const file = path.join(FILES_DIR, fc.copy.file);
+      if (!fs.existsSync(file)) return send(res, 404, 'text/html', 'The copy file is missing from the house.');
+      res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Content-Disposition': 'attachment; filename="' + safeFileName(editionTitle(fc.ed)) + ' - Copy No. ' + fc.copy.n + '.mp3"', 'Content-Length': fs.statSync(file).size });
       return fs.createReadStream(file).pipe(res);
     }
     if (p.startsWith('/download/') && req.method === 'GET') {
@@ -1786,6 +2247,7 @@ const server = http.createServer(async (req, res) => {
       const description = baseDesc + '\n\nRunning time: ' + mmss(runtimeSec) + '. Minted one of one at THE MINT — the audiobook foundry by Hallsenterprise. Created by ' + (creator ? creator.name : 'a member') + ' from their own instructions.';
       const book = { id: bookId, title, creatorId: o.memberId, description, genre: o.brief.genre, runtimeSec, runtimeSource, file: fileName, coverFile, fingerprint, deliveryToken: crypto.randomBytes(16).toString('hex'), mintedAt: Date.now(), mintReceipt: 0, ownerId: o.memberId, edition: '1 of 1' };
       state.books.push(book);
+      state.editions.push({ key: bookId, kind: 'member', code: null, bookId, size: EDITION_DEFAULT_SIZE, spoken: false, copies: [] });
       const mr = receipt('book-minted', { book: bookId, fingerprint, creator: o.memberId, owner: o.memberId, order: o.id, title });
       book.mintReceipt = mr.seq;
       o.status = 'delivered'; o.bookId = bookId;
@@ -1854,6 +2316,83 @@ const server = http.createServer(async (req, res) => {
       const r = grantCredits(mem, n, String(bd.reason || 'deck-grant').slice(0, 80));
       saveNow();
       return sendJson(res, 200, { ok: true, receipt: r.seq, balance: mem.credits });
+    }
+    /* ----- Phase 8: numbered editions — set size, spoken toggle, issue, transfer ----- */
+    if (p === '/api/master/edition/size' && req.method === 'POST') {
+      if (!ownerOnly()) return sendJson(res, 403, { ok: false });
+      const bd = await readJson(req);
+      const ed = editionFor(String(bd.key || ''));
+      const size = Math.round(Number(bd.size) || 0);
+      if (!ed) return sendJson(res, 400, { ok: false, error: 'No such edition.' });
+      if (!(size >= 1 && size <= 10000)) return sendJson(res, 400, { ok: false, error: 'An edition size runs from 1 to 10,000.' });
+      if (size < ed.copies.length) return sendJson(res, 400, { ok: false, error: 'Edition size may not shrink below the copies already issued (' + ed.copies.length + ' claimed). Numbers are never un-struck.' });
+      const before = ed.size;
+      ed.size = size;
+      const r = receipt('edition-set', { edition: ed.key, size, before, copies: ed.copies.length });
+      saveNow();
+      return sendJson(res, 200, { ok: true, receipt: r.seq, size });
+    }
+    if (p === '/api/master/edition/spoken' && req.method === 'POST') {
+      if (!ownerOnly()) return sendJson(res, 403, { ok: false });
+      const bd = await readJson(req);
+      const ed = editionFor(String(bd.key || ''));
+      if (!ed) return sendJson(res, 400, { ok: false, error: 'No such edition.' });
+      ed.spoken = !!bd.on;
+      const r = receipt('edition-set', { edition: ed.key, spoken: ed.spoken });
+      saveNow();
+      return sendJson(res, 200, { ok: true, receipt: r.seq, spoken: ed.spoken });
+    }
+    if (p === '/api/master/copy/issue' && req.method === 'POST') {
+      if (!ownerOnly()) return sendJson(res, 403, { ok: false });
+      const bd = await readJson(req, 160 * 1024 * 1024);
+      const ed = editionFor(String(bd.key || ''));
+      if (!ed) return sendJson(res, 400, { ok: false, error: 'No such edition.' });
+      const to = memberById(String(bd.toMemberId || ''));
+      if (!to) return sendJson(res, 400, { ok: false, error: 'A copy is issued to a member of the house — pick its keeper.' });
+      const n = nextCopyNo(ed);
+      if (n > ed.size) return sendJson(res, 400, { ok: false, error: 'Edition complete — all ' + ed.size + ' copies claimed. No further copies of this edition will ever be struck.' });
+      let master = null;
+      if (ed.kind === 'catalog') {
+        if (!bd.masterBase64) return sendJson(res, 400, { ok: false, error: 'A catalog copy is stamped from the book\'s master recording — attach the master MP3. The house holds catalog fingerprints, not catalog audio.' });
+        master = Buffer.from(String(bd.masterBase64), 'base64');
+        const want = editionOriginalFp(ed);
+        if (shaFile(master) !== want) return sendJson(res, 400, { ok: false, error: 'That file does not hash to the minted Original (' + shortFp(want) + '). A copy is stamped only from the true master — nothing was issued.' });
+      } else {
+        const b = state.books.find(x => x.id === ed.bookId);
+        if (!b) return sendJson(res, 400, { ok: false, error: 'That edition\'s book is not in this house.' });
+        const mp = path.join(FILES_DIR, b.file);
+        if (!fs.existsSync(mp)) return sendJson(res, 400, { ok: false, error: 'The book\'s audio file is missing from the house, so no honest stamp can be struck. Nothing was issued.' });
+        master = fs.readFileSync(mp);
+      }
+      let spokenBuf = null;
+      if (ed.spoken) {
+        if (!bd.spokenBase64) return sendJson(res, 400, { ok: false, error: 'The spoken stamp is ON for this book: attach the rendered line — "Copy number ' + n + '." in the house voices — and the house will prepend it. Nothing was issued.' });
+        spokenBuf = Buffer.from(String(bd.spokenBase64), 'base64');
+      }
+      const copyId = newId('cp');
+      const stamped = stampCopyAudio(master, { title: editionTitle(ed), artist: editionCreatorName(ed), n, size: ed.size, originalFp: editionOriginalFp(ed), copyId }, spokenBuf);
+      fs.mkdirSync(FILES_DIR, { recursive: true });
+      fs.writeFileSync(path.join(FILES_DIR, copyId + '.mp3'), stamped);
+      const hash = shaFile(stamped);
+      const r = receipt('copy-issued', { edition: ed.key, copy: copyId, n, hash, originalFp: editionOriginalFp(ed), owner: to.id, spoken: !!spokenBuf, kind: ed.kind, code: ed.code || undefined, book: ed.bookId || undefined });
+      const cp = { id: copyId, n, hash, ownerId: to.id, ownerName: to.name, at: Date.now(), receipt: r.seq, spoken: !!spokenBuf, file: copyId + '.mp3' };
+      ed.copies.push(cp); ed.copies.sort((a, b2) => a.n - b2.n);
+      saveNow();
+      return sendJson(res, 200, { ok: true, copyId, n, hash, editionComplete: ed.copies.length >= ed.size });
+    }
+    if (p === '/api/master/copy/transfer' && req.method === 'POST') {
+      if (!ownerOnly()) return sendJson(res, 403, { ok: false });
+      const bd = await readJson(req);
+      const fc = findCopy(String(bd.copyId || ''));
+      const to = memberById(String(bd.toMemberId || ''));
+      if (!fc) return sendJson(res, 400, { ok: false, error: 'No such copy.' });
+      if (!to) return sendJson(res, 400, { ok: false, error: 'A copy transfers to a member of the house.' });
+      if (fc.copy.ownerId === to.id) return sendJson(res, 400, { ok: false, error: 'That member already keeps this copy.' });
+      const from = fc.copy.ownerId;
+      fc.copy.ownerId = to.id; fc.copy.ownerName = to.name;
+      const r = receipt('copy-transferred', { edition: fc.ed.key, copy: fc.copy.id, n: fc.copy.n, from, to: to.id });
+      saveNow();
+      return sendJson(res, 200, { ok: true, receipt: r.seq });
     }
     if (p === '/api/master/settings' && req.method === 'POST') {
       if (!ownerOnly()) return sendJson(res, 403, { ok: false });
@@ -1989,9 +2528,9 @@ function bootSeed() {
   for (const m of state.members) ensureSlug(m);
   if (!Array.isArray(state.originals) || state.originals.length !== ORIGINALS_SEED.length) {
     state.originals = buildOriginals();
-    if (state.seededAt) { receipt('originals-seeded', { count: state.originals.length, restored: true, note: 'The catalog originals registry restored whole from the pinned seed (Phase 7).' }); saveNow(); return; }
+    if (state.seededAt) { receipt('originals-seeded', { count: state.originals.length, restored: true, note: 'The catalog originals registry restored whole from the pinned seed (Phase 7).' }); restoreEditions(existingOwner); saveNow(); return; }
   }
-  if (state.seededAt) { if (existingOwner) restorePinnedBooks(existingOwner); saveNow(); return; }
+  if (state.seededAt) { if (existingOwner) { restorePinnedBooks(existingOwner); restoreEditions(existingOwner); } saveNow(); return; }
   let owner = existingOwner;
   if (!owner) {
     if (envKey) {
@@ -2009,6 +2548,7 @@ function bootSeed() {
   receipt('house-seeded', { owner: owner.keyId, note: 'THE MINT opened. Settings at house defaults; membership in test mode until Steven sets the price and PayPal is live.' });
   receipt('flagship-seeded', { slug: FLAGSHIP_SLUG, name: FLAGSHIP_NAME, catalog: FLAGSHIP_CATALOG.length, note: "Steven E. Hall's flagship profile + catalog seed — boot-pinned, returns whole after any genesis reseed. Catalog lists only books whose Payhip URL is on record." });
   restorePinnedBooks(owner);
+  restoreEditions(owner);
   receipt('originals-seeded', { count: state.originals.length, note: 'The catalog originals stand on the registry from genesis — every fingerprint computed from the real master recording on 2026-11-29 and pinned in the seed, so every reseed restores the registry whole (Phase 7). Books with no single master file carry no fingerprint and read Original not yet minted.' });
   state.seededAt = Date.now();
   saveNow();

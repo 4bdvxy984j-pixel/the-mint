@@ -29,6 +29,34 @@ fence: member books are INDIVIDUAL Payhip products only — never inside
 any Payhip subscription/membership/pass (those carry Steven's catalog
 only).
 
+PHASE 8 (build 2026.11.29.9): NUMBERED EDITIONS OF 100, THE STAMP
+& THE MINT CARD. Every book with a minted Original now carries a
+NUMBERED EDITION of 100 copies (Steven's chosen default; the deck
+can set a size before copies issue, and afterwards it may grow but
+never shrink below the issued count — every change chain-logged).
+Copies issue only from the Command Deck, in order, never reused:
+the house stamps the copy's number INSIDE the delivered MP3 (an
+ID3 COMM frame + a dedicated MINT-COPY frame, both carrying the
+number and the Original's fingerprint), fingerprints the stamped
+file, and writes the copy on the chain under its keeper. An
+optional spoken stamp (per-book deck toggle, default OFF) prepends
+a rendered "Copy number N." line; the stamped hash covers the
+final file. /verify resolves copy hashes ("COPY No. N of 100 of
+'<title>' — stamped from the Original — held by <keeper>"), and
+every edition has a public registry page at /edition/<key>.
+Catalog editions live in the pinned seed (EDITIONS_SEED), so a
+reseed restores them whole — pinned copies return with their
+stamped files and are never re-issued. THE MINT CARD: every
+Original and every copy wears a certificate card rendered from
+the registry (cover, title, creator, standing in gold,
+fingerprint, minted date + receipt, CURRENT keeper, /verify
+address) on its book page, in its keeper's library, and at
+/card/<ref> — downloadable as a PNG the house draws itself
+(zero-dependency PNG encoder + ffmpeg-decoded cover art).
+Honesty fence, stated on the edition surfaces: numbered, stamped
+copies exist only where THE MINT delivers the file — Payhip
+copies remain ordinary, unnumbered prints.
+
 PHASE 7 (build 2026.11.29.7): EVERY COPY SHOWS ITS ORIGINAL — PLUS
 ONE BUTTON LANGUAGE AND EVERY KIND OF STORY. Steven's order: wherever
 a copy is, the minted original is listed beside it. 67 of the 74
