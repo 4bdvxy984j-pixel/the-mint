@@ -263,7 +263,12 @@ const EDITION_DEFAULT_SIZE = 100;
    resolves to the house owner at restore — the owner's member id is
    re-minted at every genesis, the key is not. Filled by build .9's
    live demonstration (see BUILD-RECORD Phase 8). */
-const PINNED_COPIES = {};
+const PINNED_COPIES = {
+  /* Copy No. 1 of 100 — issued live on build 2026.11.29.9 to the owner
+     himself as the Phase 8 demonstration (disclosed in the build
+     record); its stamped file rides in pinned-copies.js. */
+  XY9ZT: [{ id: 'cp5528a3060f74', n: 1, hash: 'eaf8b0d0cd1685129a97ee2fed716eb92ba9b73ffb4b3d2a9c095f380af12c49', at: 1795938701507, ownerRef: 'owner', spoken: false }],
+};
 let PINNED_COPY_MEDIA = {};
 try { PINNED_COPY_MEDIA = require('./pinned-copies.js'); } catch (e) { PINNED_COPY_MEDIA = {}; }
 const EDITIONS_SEED = ORIGINALS_SEED.map(o => ({ key: o.c, kind: 'catalog', code: o.c, size: EDITION_DEFAULT_SIZE, spoken: false, copies: (PINNED_COPIES[o.c] || []).map(cp => Object.assign({}, cp)) }))
@@ -915,6 +920,10 @@ function mmss(sec) { sec = Math.max(0, Math.round(Number(sec) || 0)); return Mat
 function money(cents) { return '$' + (Math.round(Number(cents) || 0) / 100).toFixed(2); }
 function when(ts) { return new Date(ts).toISOString().replace('T', ' ').slice(0, 16) + ' UTC'; }
 function safeFileName(title) { return String(title || 'audiobook').replace(/[\\/:*?"<>|]/g, '').trim().slice(0, 120) || 'audiobook'; }
+/* Header-safe download name: HTTP header values are Latin-1 — a title's
+   em dash or curly quote would otherwise 500 the download (found live
+   on Phase 8's first copy download; the book download shares the fix). */
+function headerFileName(name) { return String(name || 'audiobook').replace(/[^\x20-\x7e]/g, '').replace(/"/g, '').trim() || 'audiobook'; }
 /* Minimal ID3v2.3 writer (TIT2 + TPE1, UTF-8) — the house file law:
    the delivered MP3 carries its book's title and its creator's name. */
 function id3Tag(title, artist) {
@@ -1154,6 +1163,18 @@ a.typecard b{font-weight:normal;font-size:1rem;line-height:1.3}
 .editionline{margin:.6em 0 0}
 .copyrow td:first-child{white-space:nowrap}
 @media (max-width:640px){.mintcard .mc-cover{flex-basis:140px}.mintcard .mc-cover img{width:140px;height:140px}}
+/* ---- Phase 8 (Steven's added order): a beautiful bottom — the footer
+   is the house's floor: deepened tone, brass wordmark, ghost pills on
+   the house button system (44px targets, copper on hover), a quiet
+   build line, and room to breathe above the phone's browser bar. ---- */
+footer{margin-top:44px;border-top:1px solid var(--line);background:linear-gradient(180deg,#14100d 0%,#0f0c09 100%);padding:36px 0 56px}
+.foot-mark{font-family:Georgia,serif;letter-spacing:.34em;color:var(--copper2);font-size:1.08rem;text-align:center}
+.foot-line{text-align:center;color:var(--dim);max-width:580px;margin:10px auto 0}
+.footlinks{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:22px auto 2px;max-width:780px}
+.btn.footpill{min-height:44px;display:inline-flex;align-items:center;padding:10px 18px;border-radius:999px;text-decoration:none;font-size:.95rem}
+.btn.footpill:hover{border-color:var(--copper2);color:var(--copper2);transform:translateY(-1px)}
+.foot-note{text-align:center;color:var(--dim);font-size:.86rem;margin:18px auto 0;max-width:580px}
+.foot-build{text-align:center;color:var(--dim);opacity:.7;font-size:.78rem;letter-spacing:.1em;margin:8px 0 0}
 `;
 function layout(title, member, body) {
   const nav = member
@@ -1163,8 +1184,11 @@ function layout(title, member, body) {
 <title>${esc(title)} — THE MINT</title><style>${CSS}</style></head><body>
 <header class="top"><div class="wrap"><a class="brand" href="/">THE MINT</a><nav>${nav}</nav></div></header>
 <div class="wrap">${body}</div>
-<footer><div class="wrap"><p>THE MINT by Hallsenterprise — the audiobook foundry. Every book one of one, minted on this house's own ledger. Build ${BUILD}.</p>
-<p class="small"><a href="/#catalog">The public catalog</a> · <a href="/search">Search the catalog</a> · <a href="/make">The Maker — commission a book</a> · <a href="/creator/${FLAGSHIP_SLUG}">Steven E. Hall's store</a> · <a href="/store">Community Shelf</a> · <a href="/creators">Creators</a> · <a href="/verify">Verify a Mint</a></p></div></footer>
+<footer><div class="wrap"><div class="foot-mark">THE MINT</div>
+<p class="foot-line">THE MINT by Hallsenterprise — the audiobook foundry. Every book one of one, minted on this house's own ledger.</p>
+<nav class="footlinks" aria-label="House links"><a class="btn ghost footpill" href="/#catalog">The public catalog</a><a class="btn ghost footpill" href="/search">Search the catalog</a><a class="btn ghost footpill" href="/make">The Maker — commission a book</a><a class="btn ghost footpill" href="/creator/${FLAGSHIP_SLUG}">Steven E. Hall's store</a><a class="btn ghost footpill" href="/store">Community Shelf</a><a class="btn ghost footpill" href="/creators">Creators</a><a class="btn ghost footpill" href="/verify">Verify a Mint</a></nav>
+<p class="foot-note">This house is guarded by Gatekeeper — its own gate watches the door, so the foundry can work in peace.</p>
+<p class="foot-build">BUILD ${BUILD}</p></div></footer>
 </body></html>`;
 }
 function counts() {
@@ -2061,7 +2085,7 @@ const server = http.createServer(async (req, res) => {
       if (!m || fc.copy.ownerId !== m.id) return send(res, 403, 'text/html', layout('Held', m, '<h1>This download is not yours</h1><p>A numbered copy downloads only for its own keeper.</p>'));
       const file = path.join(FILES_DIR, fc.copy.file);
       if (!fs.existsSync(file)) return send(res, 404, 'text/html', 'The copy file is missing from the house.');
-      res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Content-Disposition': 'attachment; filename="' + safeFileName(editionTitle(fc.ed)) + ' - Copy No. ' + fc.copy.n + '.mp3"', 'Content-Length': fs.statSync(file).size });
+      res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Content-Disposition': 'attachment; filename="' + headerFileName(safeFileName(editionTitle(fc.ed)) + ' - Copy No. ' + fc.copy.n) + '.mp3"', 'Content-Length': fs.statSync(file).size });
       return fs.createReadStream(file).pipe(res);
     }
     if (p.startsWith('/download/') && req.method === 'GET') {
@@ -2072,7 +2096,7 @@ const server = http.createServer(async (req, res) => {
       if (!tokenOk && (!m || b.ownerId !== m.id)) return send(res, 403, 'text/html', layout('Held', m, '<h1>This download is not yours</h1><p>Downloads belong to the book\'s keeper, or to whoever holds the delivery link from the house\'s email.</p>'));
       const file = path.join(FILES_DIR, b.file);
       if (!fs.existsSync(file)) return send(res, 404, 'text/html', 'The book file is missing from the house.');
-      res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Content-Disposition': 'attachment; filename="' + safeFileName(b.title) + '.mp3"', 'Content-Length': fs.statSync(file).size });
+      res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Content-Disposition': 'attachment; filename="' + headerFileName(safeFileName(b.title)) + '.mp3"', 'Content-Length': fs.statSync(file).size });
       return fs.createReadStream(file).pipe(res);
     }
     /* ----- auth ----- */

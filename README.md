@@ -56,6 +56,13 @@ address) on its book page, in its keeper's library, and at
 Honesty fence, stated on the edition surfaces: numbered, stamped
 copies exist only where THE MINT delivers the file — Payhip
 copies remain ordinary, unnumbered prints.
+ADDED ORDER (Steven, same night, from his phone): A BEAUTIFUL
+BOTTOM — the shared footer is now the house's floor on every
+page: a deepened panel tone, the brass wordmark, the house line,
+the footer links as ghost pills on the house button system
+(44px targets, copper on hover, tidy wrap on phone), a quiet
+Gatekeeper note (the house is enrolled on its own gate), the
+build stamp small and quiet, and generous bottom padding.
 
 PHASE 7 (build 2026.11.29.7): EVERY COPY SHOWS ITS ORIGINAL — PLUS
 ONE BUTTON LANGUAGE AND EVERY KIND OF STORY. Steven's order: wherever
