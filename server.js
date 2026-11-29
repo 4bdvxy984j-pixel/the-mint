@@ -15,8 +15,8 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 
-const BUILD = '2026.11.29.3';
-const RELEASE = 'THE MINT — Phase 3: Real Covers, the Public Catalog & the Beautiful Door';
+const BUILD = '2026.11.29.4';
+const RELEASE = 'THE MINT — Phase 4: Sections, Search & the Full Shine';
 const PORT = process.env.PORT || 3216;
 const ROOT = __dirname;
 const RUNTIME = process.env.MINT_RUNTIME_DIR || path.join(ROOT, 'data', 'runtime');
@@ -51,6 +51,121 @@ const FLAGSHIP_BIO = 'Steven E. Hall is the founding author of THE MINT and the 
 const FLAGSHIP_PHOTO_B64 = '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';
 const FLAGSHIP_CATALOG = [{"code": "9uToG","title": "Barefoot on the Boards","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/9uToG","coverFolder": "erotic-2026-10-24"},{"code": "idLKq","title": "Barefoot on the Dashboard","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/idLKq","coverFolder": "erotic-2026-10-28"},{"code": "fikop","title": "Cold Feet","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/fikop","coverFolder": "erotic-batch-3"},{"code": "k2Rsf","title": "Cut Down and Carried In","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/k2Rsf","coverFolder": "erotic-2026-11-10"},{"code": "3J6gE","title": "Every Fourth Pass","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/3J6gE","coverFolder": "erotic-2026-10-23"},{"code": "jhwPO","title": "Her Feet on the Fader","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/jhwPO","coverFolder": "erotic-2026-10-26"},{"code": "GIvnA","title": "Laid Up for Winter","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/GIvnA","coverFolder": "erotic-2026-11-05"},{"code": "pZQ8C","title": "Line Six","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/pZQ8C","coverFolder": "erotic-2026-11-16"},{"code": "SO1Ju","title": "Low Water, Full Hands","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/SO1Ju","coverFolder": "erotic-2026-11-03"},{"code": "4jak3","title": "Nine Covers","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/4jak3","coverFolder": "erotic-2026-11-04"},{"code": "OrIx1","title": "Nine Names in Chalk","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/OrIx1","coverFolder": "erotic-2026-11-27"},{"code": "dh6Fs","title": "Notes Above the Snowline","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/dh6Fs","coverFolder": "erotic-2026-10-18"},{"code": "Ujhp4","title": "Nothing Written","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/Ujhp4","coverFolder": "erotic-2026-11-15"},{"code": "e2tHQ","title": "Room for One More","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/e2tHQ","coverFolder": "erotic-2026-11-14"},{"code": "DLh3f","title": "Salt Under Her Nails","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/DLh3f","coverFolder": "erotic-2026-11-11"},{"code": "AX5s8","title": "Salt on Her Ankles","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/AX5s8","coverFolder": "erotic-batch-1"},{"code": "aHgjC","title": "Say It Twice","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/aHgjC","coverFolder": "erotic-2026-11-23"},{"code": "FGguY","title": "Slack Water","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/FGguY","coverFolder": "erotic-2026-11-19"},{"code": "FzDW6","title": "The Crush Season","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/FzDW6","coverFolder": "erotic-2026-10-22"},{"code": "P7rCZ","title": "The Empty Hold","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/P7rCZ","coverFolder": "erotic-2026-11-13"},{"code": "aDznT","title": "The Gilded Step","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/aDznT","coverFolder": "erotic-2026-10-13"},{"code": "Tq7iW","title": "The Glasshouse Hour","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/Tq7iW","coverFolder": "erotic-2026-10-20"},{"code": "Y3aB7","title": "The Last Row to Nashville","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/Y3aB7","coverFolder": "erotic-2026-10-27"},{"code": "hwgqJ","title": "The Last Tanda","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/hwgqJ","coverFolder": "erotic-batch-2"},{"code": "85Uho","title": "The Opposite Berth","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/85Uho","coverFolder": "erotic-2026-10-21"},{"code": "k0gAQ","title": "The Seventh Rain","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/k0gAQ","coverFolder": "erotic-2026-10-17"},{"code": "lMOve","title": "The Silver Anklet","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/lMOve","coverFolder": "erotic-2026-10-15"},{"code": "MNS6I","title": "The Sustain Pedal","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/MNS6I","coverFolder": "erotic-2026-10-16"},{"code": "uSahw","title": "The Third Cure","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/uSahw","coverFolder": "erotic-2026-11-17"},{"code": "L1MRY","title": "Twenty Feet Up","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/L1MRY","coverFolder": "erotic-2026-10-13b"},{"code": "ky8fo","title": "What Leaves the Harbour","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/ky8fo","coverFolder": "erotic-2026-11-12"},{"code": "YjpyL","title": "What She Carries Back","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/YjpyL","coverFolder": "erotic-2026-11-21"},{"code": "gajGR","title": "What the Ink Holds","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/gajGR","coverFolder": "erotic-2026-11-25"},{"code": "vn7Ey","title": "When the Shop Strikes Thirteen","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/vn7Ey","coverFolder": "erotic-2026-10-31"},{"code": "aPBpb","title": "Where the Stone Stays Warm","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/aPBpb","coverFolder": "erotic-2026-10-19"},{"code": "DntoX","title": "Where the Toro Warms","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/DntoX","coverFolder": "erotic-2026-11-01"},{"code": "Zemwx","title": "You Take Your Shoes Off at Midnight","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/Zemwx","coverFolder": "erotic-2026-10-25"},{"code": "0fFv8","title": "After The Tone","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/0fFv8","coverFolder": null},{"code": "5vaxV","title": "All Souls Accounted For","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/5vaxV","coverFolder": null},{"code": "vQOxk","title": "Made Possible By","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/vQOxk","coverFolder": null},{"code": "o8OK1","title": "Second Helpings \u2014 Thanksgiving Edition \u2014 Complete Bundle (Parts 1 & 2)","genre": "Horror audiobook","priceCents": 999,"payhipUrl": "https://payhip.com/b/o8OK1","coverFolder": null},{"code": "edZs0","title": "Second Helpings \u2014 Thanksgiving Edition, Part 1","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/edZs0","coverFolder": null},{"code": "k612G","title": "Second Helpings \u2014 Thanksgiving Edition, Part 2","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/k612G","coverFolder": null},{"code": "tNCcr","title": "The Bell She Did Not Ring","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/tNCcr","coverFolder": "horror-2026-10-16"},{"code": "Bj01l","title": "The Call She Connected Last","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/Bj01l","coverFolder": "horror-2026-11-24"},{"code": "FqLd6","title": "The Coast That Would Not Close","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/FqLd6","coverFolder": "horror-2026-10-15"},{"code": "6MOl2","title": "The Cue She Would Not Perform","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/6MOl2","coverFolder": null},{"code": "r3m4G","title": "The Dead Band","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/r3m4G","coverFolder": "horror-2026-10-12"},{"code": "vb5Zn","title": "The Echo She Answered Wrong","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/vb5Zn","coverFolder": null},{"code": "QvEzy","title": "The Gloss She Left In Pencil","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/QvEzy","coverFolder": null},{"code": "CxMH8","title": "The Goodnight She Let Stand","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/CxMH8","coverFolder": null},{"code": "2atKG","title": "The Hollow Hour","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/2atKG","coverFolder": "horror-2026-10-13"},{"code": "29lpR","title": "The Last Face She Carved \u2014 Halloween Edition \u2014 Complete Bundle (Parts 1 & 2)","genre": "Horror audiobook","priceCents": 999,"payhipUrl": "https://payhip.com/b/29lpR","coverFolder": null},{"code": "XY9ZT","title": "The Last Face She Carved \u2014 Halloween Edition, Part 1","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/XY9ZT","coverFolder": null},{"code": "NKcHz","title": "The Last Face She Carved \u2014 Halloween Edition, Part 2","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/NKcHz","coverFolder": null},{"code": "gz0AC","title": "The Last Station on the Chain","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/gz0AC","coverFolder": null},{"code": "rER3d","title": "The Last Thirty Seconds","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/rER3d","coverFolder": null},{"code": "Gmrcn","title": "The Lens She Sent Back","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/Gmrcn","coverFolder": null},{"code": "EOfQK","title": "The Method She Taught Wrong","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/EOfQK","coverFolder": null},{"code": "0zijN","title": "The Names We Burned","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/0zijN","coverFolder": "horror-2026-10-17"},{"code": "nNoVk","title": "The Note Nobody Sang","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/nNoVk","coverFolder": null},{"code": "W96Xq","title": "The Quiet Between Stations","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/W96Xq","coverFolder": "horror1"},{"code": "vxMK3","title": "The Record She Kept Word For Word","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/vxMK3","coverFolder": "horror-2026-11-22"},{"code": "WeQEF","title": "The Record Will Show","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/WeQEF","coverFolder": null},{"code": "MXDT9","title": "The Retraction She Would Not Sign","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/MXDT9","coverFolder": null},{"code": "PBER9","title": "The Second Time She Said She Was Sorry","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/PBER9","coverFolder": null},{"code": "gMS6p","title": "The Singing Dark","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/gMS6p","coverFolder": "horror-2026-10-10"},{"code": "TXwxW","title": "The Sounding","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/TXwxW","coverFolder": "horror-2026-10-14"},{"code": "HzohD","title": "The Step She Would Not Match","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/HzohD","coverFolder": null},{"code": "Zp1og","title": "The Take She Matched Perfectly","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/Zp1og","coverFolder": "horror-2026-11-20"},{"code": "9CuUK","title": "The Test at Noon","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/9CuUK","coverFolder": null},{"code": "eZ8Sg","title": "The Transcription She Let Stand","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/eZ8Sg","coverFolder": null},{"code": "glJKG","title": "The Voice She Sent To The Wrong Room","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/glJKG","coverFolder": "horror-2026-11-26"},{"code": "JCTqN","title": "The Weather She Kept","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/JCTqN","coverFolder": null},{"code": "cglVI","title": "The Word She Cut Every Night","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/cglVI","coverFolder": "horror-2026-11-28"},{"code": "fz4iq","title": "What Love Lets In","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/fz4iq","coverFolder": "horror-2026-10-11"},{"code": "6OFKI","title": "What She Left Untranslated","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/6OFKI","coverFolder": null},{"code": "Hkp8I","title": "What The Walls Heard","genre": "Horror audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/Hkp8I","coverFolder": "horror-2026-10-08"},{"code": "jJD91","title": "Starlight Diner: Season 1, Episode 1 \u2014 \u201cStarlight Diner\u201d","genre": "Starlight Diner \u2014 The Musical","priceCents": 500,"payhipUrl": "https://payhip.com/b/jJD91","coverFolder": null},{"code": "mePLN","title": "Starlight Diner: Season 1, Episode 2 \u2014 \u201cBorrowed Car\u201d","genre": "Starlight Diner \u2014 The Musical","priceCents": 500,"payhipUrl": "https://payhip.com/b/mePLN","coverFolder": null},{"code": "G2pDH","title": "Starlight Diner: Season 1, Episode 3 \u2014 \u201cScreen Door\u201d","genre": "Starlight Diner \u2014 The Musical","priceCents": 500,"payhipUrl": "https://payhip.com/b/G2pDH","coverFolder": null},{"code": "kCmsz","title": "Starlight Diner: Season 1, Episode 4 \u2014 \u201cSinging to an Empty Room\u201d","genre": "Starlight Diner \u2014 The Musical","priceCents": 500,"payhipUrl": "https://payhip.com/b/kCmsz","coverFolder": null},{"code": "NtSXY","title": "Starlight Diner: Season 1, Episode 5 \u2014 \u201cDance Contest\u201d","genre": "Starlight Diner \u2014 The Musical","priceCents": 500,"payhipUrl": "https://payhip.com/b/NtSXY","coverFolder": null},{"code": "mNwqJ","title": "Starlight Diner: Season 1, Episode 6 \u2014 \u201cLast Night of Summer\u201d","genre": "Starlight Diner \u2014 The Musical","priceCents": 500,"payhipUrl": "https://payhip.com/b/mNwqJ","coverFolder": null},{"code": "35det","title": "Velvet After Midnight: Season 1, Episode 1 \u2014 \u201cVelvet After Midnight\u201d","genre": "Velvet After Midnight \u2014 The Musical (18+)","priceCents": 500,"payhipUrl": "https://payhip.com/b/35det","coverFolder": null},{"code": "DLsZz","title": "Velvet After Midnight: Season 1, Episode 2 \u2014 \u201cRequest Line\u201d","genre": "Velvet After Midnight \u2014 The Musical (18+)","priceCents": 500,"payhipUrl": "https://payhip.com/b/DLsZz","coverFolder": null},{"code": "5m98r","title": "Velvet After Midnight: Season 1, Episode 3 \u2014 \u201cTaste of Honey\u201d","genre": "Velvet After Midnight \u2014 The Musical (18+)","priceCents": 500,"payhipUrl": "https://payhip.com/b/5m98r","coverFolder": null},{"code": "f7Omy","title": "Velvet After Midnight: Season 1, Episode 4 \u2014 \u201cRed Dress, Slow Song\u201d","genre": "Velvet After Midnight \u2014 The Musical (18+)","priceCents": 500,"payhipUrl": "https://payhip.com/b/f7Omy","coverFolder": null},{"code": "uDfTA","title": "Velvet After Midnight: Season 1, Episode 5 \u2014 \u201cCome Closer (If I Say)\u201d","genre": "Velvet After Midnight \u2014 The Musical (18+)","priceCents": 500,"payhipUrl": "https://payhip.com/b/uDfTA","coverFolder": null},{"code": "9PClD","title": "Velvet After Midnight: Season 1, Episode 6 \u2014 \u201cTwo Glasses, One Candle\u201d","genre": "Velvet After Midnight \u2014 The Musical (18+)","priceCents": 500,"payhipUrl": "https://payhip.com/b/9PClD","coverFolder": null},{"code": "8RJYj","title": "The Lady's Feet Collection \u2014 October 2026 \u00b7 Volume One (Books 1\u20135)","genre": "The Lady's Feet Collection","priceCents": 999,"payhipUrl": "https://payhip.com/b/8RJYj","coverFolder": null},{"code": "AcltX","title": "The Lady's Feet Collection \u2014 October 2026 \u00b7 Volume Two (Books 6\u201310)","genre": "The Lady's Feet Collection","priceCents": 999,"payhipUrl": "https://payhip.com/b/AcltX","coverFolder": null},{"code": "siPFc","title": "The Lady's Feet Collection \u2014 October 2026 \u00b7 Volume Three (Books 11\u201315)","genre": "The Lady's Feet Collection","priceCents": 999,"payhipUrl": "https://payhip.com/b/siPFc","coverFolder": null},{"code": "BTLj4","title": "The Lady's Feet Collection \u2014 October 2026 \u00b7 Volume Four (Books 16\u201320)","genre": "The Lady's Feet Collection","priceCents": 999,"payhipUrl": "https://payhip.com/b/BTLj4","coverFolder": null},{"code": "7egJj","title": "The Lady's Feet Collection \u2014 October 2026 \u00b7 Volume Five (Books 21\u201322)","genre": "The Lady's Feet Collection","priceCents": 999,"payhipUrl": "https://payhip.com/b/7egJj","coverFolder": null},{"code": "c6hSZ","title": "First Snow, Second Name","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/c6hSZ","coverFolder": "erotic-2026-11-06"},{"code": "gEnNT","title": "The Notebook Face Down","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/gEnNT","coverFolder": "erotic-2026-11-08"},{"code": "xfqUv","title": "The Curing Calendar","genre": "Erotic audiobook","priceCents": 500,"payhipUrl": "https://payhip.com/b/xfqUv","coverFolder": "erotic-2026-11-09"}];
 
+
+/* ---------------- catalog organization (Phase 4) ----------------
+   Sections, dates, numbers, and themes for the flagship catalog, taken
+   from the production records — never invented: horror book numbers and
+   dates from the horror topics log (Halloween/Thanksgiving special
+   entries included), horror monthly themes from monthly-theme.md
+   (October 2026 = Cosmic horror, November 2026 = Sound horror), erotic
+   dates from the erotic topics log (October theme: LADY'S FEET,
+   November theme: FOOD), musical episode numbers from the titles and
+   publish dates from the musical run log, Lady's Feet volume numbers
+   from the volume titles (built 2026-10-31). Each entry:
+   [section, record date, book/episode/volume number or null, themes]. */
+const CATALOG_META = {
+  "9uToG": ["erotic","2026-10-24",null,"feet"],
+  "idLKq": ["erotic","2026-10-28",null,"feet"],
+  "fikop": ["erotic","2026-10-14",null,"feet"],
+  "k2Rsf": ["erotic","2026-11-10",null,"food"],
+  "3J6gE": ["erotic","2026-10-23",null,"feet"],
+  "jhwPO": ["erotic","2026-10-26",null,"feet"],
+  "GIvnA": ["erotic","2026-11-05",null,"food"],
+  "pZQ8C": ["erotic","2026-11-16",null,"food"],
+  "SO1Ju": ["erotic","2026-11-03",null,"food"],
+  "4jak3": ["erotic","2026-11-04",null,"food"],
+  "OrIx1": ["erotic","2026-11-27",null,"food"],
+  "dh6Fs": ["erotic","2026-10-18",null,"feet"],
+  "Ujhp4": ["erotic","2026-11-15",null,"food"],
+  "e2tHQ": ["erotic","2026-11-14",null,"food"],
+  "DLh3f": ["erotic","2026-11-11",null,"food"],
+  "AX5s8": ["erotic","2026-10-14",null,"feet"],
+  "aHgjC": ["erotic","2026-11-23",null,"food"],
+  "FGguY": ["erotic","2026-11-19",null,"food"],
+  "FzDW6": ["erotic","2026-10-22",null,"feet"],
+  "P7rCZ": ["erotic","2026-11-13",null,"food"],
+  "aDznT": ["erotic","2026-10-13",null,"feet"],
+  "Tq7iW": ["erotic","2026-10-20",null,"feet"],
+  "Y3aB7": ["erotic","2026-10-27",null,"feet"],
+  "hwgqJ": ["erotic","2026-10-14",null,"feet"],
+  "85Uho": ["erotic","2026-10-21",null,"feet"],
+  "k0gAQ": ["erotic","2026-10-17",null,"feet"],
+  "lMOve": ["erotic","2026-10-15",null,"feet"],
+  "MNS6I": ["erotic","2026-10-16",null,"feet"],
+  "uSahw": ["erotic","2026-11-17",null,"food"],
+  "L1MRY": ["erotic","2026-10-13",null,"feet"],
+  "ky8fo": ["erotic","2026-11-12",null,"food"],
+  "YjpyL": ["erotic","2026-11-21",null,"food"],
+  "gajGR": ["erotic","2026-11-25",null,"food"],
+  "vn7Ey": ["erotic","2026-10-31",null,"feet"],
+  "aPBpb": ["erotic","2026-10-19",null,"feet"],
+  "DntoX": ["erotic","2026-11-01",null,"food"],
+  "Zemwx": ["erotic","2026-10-25",null,"feet"],
+  "0fFv8": ["horror","2026-11-02",26,"sound"],
+  "5vaxV": ["horror","2026-10-24",18,"cosmic"],
+  "vQOxk": ["horror","2026-10-20",14,"cosmic"],
+  "o8OK1": ["bundles","2026-11-26",null,"thanksgiving|sound"],
+  "edZs0": ["horror","2026-11-25",null,"thanksgiving|sound"],
+  "k612G": ["horror","2026-11-26",null,"thanksgiving|sound"],
+  "tNCcr": ["horror","2026-10-16",10,"cosmic"],
+  "Bj01l": ["horror","2026-11-24",44,"sound"],
+  "FqLd6": ["horror","2026-10-15",9,"cosmic"],
+  "6MOl2": ["horror","2026-11-18",41,"sound"],
+  "r3m4G": ["horror","2026-10-12",6,"cosmic"],
+  "vb5Zn": ["horror","2026-11-11",35,"sound"],
+  "QvEzy": ["horror","2026-11-16",40,"sound"],
+  "CxMH8": ["horror","2026-11-13",37,"sound"],
+  "2atKG": ["horror","2026-10-13",7,"cosmic"],
+  "29lpR": ["bundles","2026-10-31",null,"halloween|cosmic"],
+  "XY9ZT": ["horror","2026-10-31",null,"halloween|cosmic"],
+  "NKcHz": ["horror","2026-10-31",null,"halloween|cosmic"],
+  "gz0AC": ["horror","2026-11-07",31,"sound"],
+  "rER3d": ["horror","2026-11-01",25,"sound"],
+  "Gmrcn": ["horror","2026-10-18",12,"cosmic"],
+  "EOfQK": ["horror","2026-11-14",38,"sound"],
+  "0zijN": ["horror","2026-10-17",11,"cosmic"],
+  "nNoVk": ["horror","2026-11-03",27,"sound"],
+  "W96Xq": ["horror","2026-10-07",1,"cosmic"],
+  "vxMK3": ["horror","2026-11-22",43,"sound"],
+  "WeQEF": ["horror","2026-10-21",15,"cosmic"],
+  "MXDT9": ["horror","2026-11-15",39,"sound"],
+  "PBER9": ["horror","2026-10-19",13,"cosmic"],
+  "gMS6p": ["horror","2026-10-10",4,"cosmic"],
+  "TXwxW": ["horror","2026-10-14",8,"cosmic"],
+  "HzohD": ["horror","2026-11-12",36,"sound"],
+  "Zp1og": ["horror","2026-11-20",42,"sound"],
+  "9CuUK": ["horror","2026-11-06",30,"sound"],
+  "eZ8Sg": ["horror","2026-11-10",34,"sound"],
+  "glJKG": ["horror","2026-11-26",45,"sound"],
+  "JCTqN": ["horror","2026-10-23",17,"cosmic"],
+  "cglVI": ["horror","2026-11-28",46,"sound"],
+  "fz4iq": ["horror","2026-10-11",5,"cosmic"],
+  "6OFKI": ["horror","2026-10-22",16,"cosmic"],
+  "Hkp8I": ["horror","2026-10-08",3,"cosmic"],
+  "jJD91": ["starlight","2026-11-17",1,"musical"],
+  "mePLN": ["starlight","2026-11-19",2,"musical"],
+  "G2pDH": ["starlight","2026-11-21",3,"musical"],
+  "kCmsz": ["starlight","2026-11-23",4,"musical"],
+  "NtSXY": ["starlight","2026-11-25",5,"musical"],
+  "mNwqJ": ["starlight","2026-11-27",6,"musical"],
+  "35det": ["velvet","2026-11-18",1,"musical"],
+  "DLsZz": ["velvet","2026-11-20",2,"musical"],
+  "5m98r": ["velvet","2026-11-22",3,"musical"],
+  "f7Omy": ["velvet","2026-11-24",4,"musical"],
+  "uDfTA": ["velvet","2026-11-26",5,"musical"],
+  "9PClD": ["velvet","2026-11-28",6,"musical"],
+  "8RJYj": ["volumes","2026-10-31",1,"feet"],
+  "AcltX": ["volumes","2026-10-31",2,"feet"],
+  "siPFc": ["volumes","2026-10-31",3,"feet"],
+  "BTLj4": ["volumes","2026-10-31",4,"feet"],
+  "7egJj": ["volumes","2026-10-31",5,"feet"],
+  "c6hSZ": ["erotic","2026-11-06",null,"food"],
+  "gEnNT": ["erotic","2026-11-08",null,"food"],
+  "xfqUv": ["erotic","2026-11-09",null,"food"]
+};
+const catMeta = c => CATALOG_META[c.code] || ['horror', null, null, []];
+const metaThemes = c => { const t = catMeta(c)[3]; return Array.isArray(t) ? t : String(t || '').split('|').filter(Boolean); };
+
 /* ---------------- catalog art & record data ----------------
    Real cover thumbnails (base64 JPEG), blurbs, and running times for the
    flagship catalog live in catalog-data.js — a generated data file beside
@@ -73,9 +188,83 @@ function catalogCoverImg(c, cls) {
   if ((CATALOG_DATA[c.code] || {}).img) return `<img class="${cls || 'coverimg'}" src="/catcover/${c.code}" alt="Cover of ${esc(c.title)}" loading="lazy">`;
   return `<div class="catcover"><b>${esc(c.title)}</b><span>${esc(c.genre)}<br>by Steven E. Hall</span></div>`;
 }
-function catalogShelf(books) {
-  const genres = [...new Set(books.map(x => x.genre))];
-  return genres.map(g => `<h3 class="shelfhead">${esc(g)}</h3><div class="shelf">${books.filter(x => x.genre === g).map(catalogCard).join('')}</div>`).join('');
+/* ---------------- Phase 4: sections, themes & search ----------------
+   The catalog stands in headed sections by type of book, each with its
+   count. Series (musicals, volumes) run in episode/volume order;
+   horror and erotic run newest first by the record's date/number.
+   Themes come only from the records (see CATALOG_META) — a chip exists
+   only where at least one book truly carries the theme. */
+const CATALOG_SECTIONS = [
+  { key: 'horror', name: 'Horror — Daily Dread' },
+  { key: 'erotic', name: 'Erotic' },
+  { key: 'starlight', name: 'Starlight Diner — The Musical' },
+  { key: 'velvet', name: 'Velvet After Midnight — The Musical (18+)' },
+  { key: 'volumes', name: "Collections & Volumes — The Lady's Feet Collection" },
+  { key: 'bundles', name: 'Complete Bundles' }
+];
+const THEME_NAMES = { halloween: 'Halloween', thanksgiving: 'Thanksgiving', cosmic: 'Cosmic Horror', sound: 'Sound Horror', feet: "Lady's Feet", food: 'Food', musical: 'Musicals' };
+const CATALOG_THEMES = Object.keys(THEME_NAMES)
+  .map(key => ({ key, name: THEME_NAMES[key], count: FLAGSHIP_CATALOG.filter(c => metaThemes(c).includes(key)).length }))
+  .filter(t => t.count > 0);
+const sectionName = key => (CATALOG_SECTIONS.find(s => s.key === key) || {}).name || key;
+function sectionOrder(a, b) {
+  const ma = catMeta(a), mb = catMeta(b);
+  if (ma[0] === 'starlight' || ma[0] === 'velvet' || ma[0] === 'volumes')
+    return (ma[2] || 0) - (mb[2] || 0) || a.title.localeCompare(b.title);
+  if (ma[1] !== mb[1]) return String(mb[1] || '').localeCompare(String(ma[1] || ''));
+  if ((ma[2] || 0) !== (mb[2] || 0)) return (mb[2] || 0) - (ma[2] || 0);
+  return a.title.localeCompare(b.title);
+}
+function catalogSections(books) {
+  return CATALOG_SECTIONS.map(s => {
+    const inSec = books.filter(c => catMeta(c)[0] === s.key).sort(sectionOrder);
+    if (!inSec.length) return '';
+    return `<h3 class="shelfhead" data-section="${s.key}" data-count="${inSec.length}"><span class="secname">${esc(s.name)}</span><span class="shelfcount">${inSec.length} book${inSec.length === 1 ? '' : 's'}</span></h3><div class="shelf">${inSec.map(catalogCard).join('')}</div>`;
+  }).join('');
+}
+function catalogShelf(books) { return catalogSections(books); }
+function bookSearchText(c) {
+  return [c.title, c.genre, sectionName(catMeta(c)[0]), metaThemes(c).map(t => THEME_NAMES[t] || t).join(' '), catData(c.code).blurb || ''].join(' ').toLowerCase();
+}
+const SEARCH_SORTS = { shelf: 'Shelf order', newest: 'Newest first', az: 'Title A–Z', 'price-asc': 'Price, low to high', 'price-desc': 'Price, high to low' };
+function searchCatalog(q, theme, sort) {
+  let out = FLAGSHIP_CATALOG.slice();
+  if (theme && THEME_NAMES[theme]) out = out.filter(c => metaThemes(c).includes(theme));
+  const needle = String(q || '').trim().toLowerCase();
+  if (needle) out = out.filter(c => needle.split(/\s+/).every(w => bookSearchText(c).includes(w)));
+  if (sort === 'az') out.sort((a, b) => a.title.localeCompare(b.title));
+  else if (sort === 'price-asc') out.sort((a, b) => a.priceCents - b.priceCents || a.title.localeCompare(b.title));
+  else if (sort === 'price-desc') out.sort((a, b) => b.priceCents - a.priceCents || a.title.localeCompare(b.title));
+  else if (sort === 'newest') out.sort((a, b) => String(catMeta(b)[1] || '').localeCompare(String(catMeta(a)[1] || '')) || a.title.localeCompare(b.title));
+  else out.sort((a, b) => CATALOG_SECTIONS.findIndex(s => s.key === catMeta(a)[0]) - CATALOG_SECTIONS.findIndex(s => s.key === catMeta(b)[0]) || sectionOrder(a, b));
+  return out;
+}
+function themeChips(active) {
+  const chip = (href, label, on) => `<a class="chip${on ? ' on' : ''}" href="${href}">${label}</a>`;
+  return `<div class="chips">${chip('/search', 'All books · ' + FLAGSHIP_CATALOG.length, !active)}${CATALOG_THEMES.map(t => chip('/search?theme=' + t.key, esc(t.name) + ' · ' + t.count, active === t.key)).join('')}</div>`;
+}
+function searchMenu(activeTheme, q, sort) {
+  return `<div class="searchbar"><form class="searchform" method="get" action="/search" role="search">
+<input type="search" name="q" value="${esc(q || '')}" placeholder="Search titles &amp; themes — a title, or a word like halloween…" aria-label="Search the catalog">
+<select name="sort" aria-label="Sort results">${Object.entries(SEARCH_SORTS).map(([k, v]) => `<option value="${k}"${(sort || 'shelf') === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
+<button type="submit">Search</button></form>
+${themeChips(activeTheme || '')}</div>`;
+}
+function searchPage(member, q, theme, sort) {
+  const themeOk = theme && THEME_NAMES[theme] ? theme : '';
+  const results = searchCatalog(q, themeOk, sort);
+  const heading = themeOk ? 'Theme: ' + THEME_NAMES[themeOk] : (String(q || '').trim() ? 'Search: “' + String(q).trim() + '”' : 'Browse the whole catalog');
+  const grid = results.length
+    ? `<div class="shelf">${results.map(catalogCard).join('')}</div>`
+    : `<div class="card empty-state"><h2>No books match — yet</h2>
+<p>Nothing on the shelf answers to that search. Try a shorter word, tap one of the themes above, or wander a section:</p>
+<p>${CATALOG_SECTIONS.map(s => `<a href="/creator/${FLAGSHIP_SLUG}">${esc(s.name)}</a>`).join(' · ')}</p>
+<p><a href="/search"><b>See the whole catalog →</b></a></p></div>`;
+  return layout('Search the catalog', member, `<h1>The public catalog</h1>
+${searchMenu(themeOk, q, sort)}
+<h2>${esc(heading)}</h2>
+<p class="resultline">${results.length} book${results.length === 1 ? '' : 's'} on this shelf — every one Steven E. Hall's own work, sold through his Payhip store. Tap a cover to open its book.</p>
+${grid}`);
 }
 
 /* ---------------- state ---------------- */
@@ -356,6 +545,33 @@ button,.btn{transition:filter .12s ease}button:hover,.btn:hover{filter:brightnes
 .card{box-shadow:0 4px 14px rgba(0,0,0,.25)}
 h2{margin-top:1.2em}
 @media (max-width:760px){.detail{grid-template-columns:1fr}.detail-cover{max-width:330px}.hero h1{font-size:2.2rem}.shelf{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}}
+/* ---- Phase 4: sections, search & the full shine ---- */
+.searchbar{background:linear-gradient(160deg,#2c2115,#1d1712);border:1px solid var(--copper);border-radius:14px;padding:14px 16px;margin:18px 0 8px;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+.searchform{display:flex;gap:10px;flex-wrap:wrap}
+.searchform input[type=search]{flex:1 1 260px;width:auto;padding:13px 16px;font-size:1.05rem;border-radius:10px}
+.searchform select{flex:0 1 200px;width:auto;padding:13px 10px;border-radius:10px}
+.searchform button{padding:13px 26px;font-size:1.05rem;border-radius:10px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{display:inline-block;padding:9px 15px;border:1px solid var(--line);border-radius:22px;color:var(--ink);text-decoration:none;font-size:.92rem;background:var(--panel);transition:border-color .12s ease,background .12s ease,transform .12s ease}
+.chip:hover{border-color:var(--copper);transform:translateY(-1px)}
+.chip.on{background:linear-gradient(180deg,var(--copper2),var(--copper));color:#171310;border-color:var(--copper);font-weight:bold}
+.tagchip{display:inline-block;padding:2px 10px;border:1px solid var(--copper);border-radius:14px;color:var(--copper2);text-decoration:none;font-size:.8rem;margin:0 4px 4px 0}
+.shelfhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;font-size:1.3rem;margin-top:36px;border-bottom:none}
+.secname{border-bottom:2px solid var(--copper);padding-bottom:3px}
+.shelfcount{border:1px solid var(--green);color:var(--green);border-radius:16px;padding:0 11px;font-size:.8rem;letter-spacing:.05em;white-space:nowrap}
+.resultline{color:var(--dim);margin:8px 0 4px}
+.empty-state{text-align:center;padding:26px 16px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--copper);outline-offset:1px;border-color:var(--copper)}
+button,.btn{background:linear-gradient(180deg,var(--copper2),var(--copper));box-shadow:0 3px 10px rgba(0,0,0,.3)}
+button.ghost,.btn.ghost{background:transparent;box-shadow:none}
+tr:hover td{background:rgba(208,138,62,.05)}
+.hero{box-shadow:inset 0 0 0 1px rgba(240,178,105,.14),0 14px 34px rgba(0,0,0,.4)}
+.hero h1{text-shadow:0 3px 18px rgba(208,138,62,.35)}
+a.bookcard{background:linear-gradient(165deg,var(--panel2),var(--panel))}
+.bookcard .coverimg{box-shadow:0 4px 12px rgba(0,0,0,.4)}
+footer .wrap p{margin:.35em 0}
+@media (max-width:760px){.searchform input[type=search]{flex:1 1 100%}.searchform select{flex:1 1 140px}.searchform button{flex:1 1 120px}.chip{padding:10px 14px}}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
 `;
 function layout(title, member, body) {
   const nav = member
@@ -365,7 +581,8 @@ function layout(title, member, body) {
 <title>${esc(title)} — THE MINT</title><style>${CSS}</style></head><body>
 <header class="top"><div class="wrap"><a class="brand" href="/">THE MINT</a><nav>${nav}</nav></div></header>
 <div class="wrap">${body}</div>
-<footer><div class="wrap"><p>THE MINT by Hallsenterprise — the audiobook foundry. Every book one of one, minted on this house's own ledger. Build ${BUILD}.</p></div></footer>
+<footer><div class="wrap"><p>THE MINT by Hallsenterprise — the audiobook foundry. Every book one of one, minted on this house's own ledger. Build ${BUILD}.</p>
+<p class="small"><a href="/#catalog">The public catalog</a> · <a href="/search">Search the catalog</a> · <a href="/creator/${FLAGSHIP_SLUG}">Steven E. Hall's store</a> · <a href="/store">Community Shelf</a> · <a href="/creators">Creators</a> · <a href="/verify">Verify a Mint</a></p></div></footer>
 </body></html>`;
 }
 function counts() {
@@ -396,6 +613,7 @@ function frontDoor(member) {
 <div class="ministrip">${strip}</div></div></div></div>
 <h2 id="catalog">The public catalog</h2>
 <p class="small">Every book on this wall is Steven E. Hall's own work, sold through his own Payhip store — tap a cover to open the book's page, read all about it, and buy it there. The Mint's own minted one-of-one books live on the <a href="/store">Community Shelf</a>.</p>
+${searchMenu('', '', '')}
 ${catalogShelf(FLAGSHIP_CATALOG)}
 <h2>How the foundry works</h2>
 <div class="loop">
@@ -441,12 +659,23 @@ function bookCard(b, listing) {
 <p><a href="/book/${b.id}"><b>${esc(b.title)}</b></a><br><span class="small">by ${esc(creator ? creator.name : 'a member')} · ${mmss(b.runtimeSec)} · ${esc(b.genre || '')}</span></p>
 <p><span class="badge">MINTED · 1 OF 1</span>${listing ? ` <span class="badge green">${money(listing.priceCents)}</span>` : ''}</p></div>`;
 }
-function storePage(member) {
+function storePage(member, q) {
   const approved = state.listings.filter(l => l.status === 'approved');
-  const cards = approved.map(l => { const b = state.books.find(x => x.id === l.bookId); return b ? bookCard(b, l) : ''; }).join('');
+  const needle = String(q || '').trim().toLowerCase();
+  const shown = needle ? approved.filter(l => { const b = state.books.find(x => x.id === l.bookId); return b && b.title.toLowerCase().includes(needle); }) : approved;
+  const cards = shown.map(l => { const b = state.books.find(x => x.id === l.bookId); return b ? bookCard(b, l) : ''; }).join('');
+  const searchBox = approved.length ? `<div class="searchbar"><form class="searchform" method="get" action="/store" role="search">
+<input type="search" name="q" value="${esc(q || '')}" placeholder="Search the Community Shelf by title…" aria-label="Search the Community Shelf by title">
+<button type="submit">Search</button></form></div>` : '';
+  const body = !approved.length
+    ? '<div class="card"><p>The shelf is empty today. The first member books will stand here as their creators list them and the house approves them.</p></div>'
+    : shown.length
+      ? `<div class="grid">${cards}</div>`
+      : `<div class="card empty-state"><h2>No titles match “${esc(String(q || '').trim())}”</h2><p>No book on the Community Shelf carries that title. <a href="/store"><b>See the whole shelf →</b></a></p></div>`;
   return layout('The Community Shelf', member, `<h1>The Community Shelf</h1>
 <p>Books made by members of this house, offered by their creators. Every book here is the only one of its kind — minted 1 of 1, and its mint record is open for anyone to <a href="/verify">verify</a>. When a book sells, ownership itself moves on the house ledger, and the creator earns ${state.config.splitPercent}% of what actually lands after fees.</p>
-${approved.length ? `<div class="grid">${cards}</div>` : '<div class="card"><p>The shelf is empty today. The first member books will stand here as their creators list them and the house approves them.</p></div>'}`);
+${searchBox}
+${body}`);
 }
 function ownerHistory(bookId) {
   return state.receipts.filter(r => r.data && r.data.book === bookId && (r.kind === 'book-minted' || r.kind === 'ownership-transferred'));
@@ -599,14 +828,17 @@ function catalogCard(c) {
 }
 function catalogBookPage(member, c) {
   const d = catData(c.code);
+  const m = catMeta(c);
+  const ths = metaThemes(c);
   const paras = d.blurb
     ? d.blurb.split(/\n\n+/).map(p => `<p>${esc(p.trim())}</p>`).join('')
     : `<p>${esc(c.genre)} by Steven E. Hall — an audiobook from the founding author's own catalog, sold through his Payhip store.</p>`;
-  return layout(c.title, member, `<p class="small"><a href="/creator/${FLAGSHIP_SLUG}">← Steven E. Hall's store</a> · <a href="/#catalog">The public catalog</a></p>
+  return layout(c.title, member, `<p class="small"><a href="/creator/${FLAGSHIP_SLUG}">← Steven E. Hall's store</a> · <a href="/#catalog">The public catalog</a> · <a href="/search">Search</a></p>
 <div class="detail">
 <div class="detail-cover">${catalogCoverImg(c, '')}</div>
 <div class="detail-body"><h1>${esc(c.title)}</h1>
 <p class="byline">by <a href="/creator/${FLAGSHIP_SLUG}">Steven E. Hall</a> · ${esc(c.genre)}</p>
+<p class="small">Filed under <a href="/creator/${FLAGSHIP_SLUG}">${esc(sectionName(m[0]))}</a>${ths.length ? ' · ' + ths.map(t => `<a class="tagchip" href="/search?theme=${t}">${esc(THEME_NAMES[t] || t)}</a>`).join(' ') : ''}</p>
 ${paras}
 <table>
 <tr><td>Author</td><td>Steven E. Hall</td></tr>
@@ -618,20 +850,25 @@ ${d.runtime ? `<tr><td>Running time</td><td>${esc(d.runtime)}</td></tr>` : ''}
 <p class="small">Checkout on Payhip — Payhip settles to the author's PayPal. This is one of the founding author's own catalog titles, sold as an ordinary Payhip product — the Mint's own one-of-one minted books live on the <a href="/store">Community Shelf</a>.</p>
 </div></div>`);
 }
-function creatorPage(member, c) {
+function creatorPage(member, c, q) {
   const isOwner = c.role === 'owner';
   const bio = isOwner ? FLAGSHIP_BIO : (c.bio || '');
+  const needle = String(q || '').trim().toLowerCase();
+  const titleHit = b => !needle || b.title.toLowerCase().includes(needle);
   const minted = state.books.filter(b => b.creatorId === c.id);
   const myListings = state.listings.filter(l => l.sellerId === c.id && l.status === 'approved');
-  const listedBooks = myListings.map(l => { const b = state.books.find(x => x.id === l.bookId); return b ? bookCard(b, l) : ''; }).join('');
+  const listedBooks = myListings.filter(l => { const b = state.books.find(x => x.id === l.bookId); return b && titleHit(b); }).map(l => { const b = state.books.find(x => x.id === l.bookId); return b ? bookCard(b, l) : ''; }).join('');
+  const memberSearch = !isOwner && (myListings.length || minted.length) ? `<div class="searchbar"><form class="searchform" method="get" action="/creator/${esc(ensureSlug(c))}" role="search">
+<input type="search" name="q" value="${esc(q || '')}" placeholder="Search ${esc(c.name)}'s books by title…" aria-label="Search this creator's books by title">
+<button type="submit">Search</button></form></div>${needle && !listedBooks ? `<div class="card empty-state"><h2>No titles match “${esc(String(q || '').trim())}”</h2><p><a href="/creator/${esc(ensureSlug(c))}"><b>See all of ${esc(c.name)}'s books →</b></a></p></div>` : ''}` : '';
   let store = '';
   if (isOwner) {
-    store = catalogShelf(FLAGSHIP_CATALOG)
+    store = searchMenu('', '', '') + catalogShelf(FLAGSHIP_CATALOG)
       + (listedBooks ? `<h3 class="shelfhead">Also minted at THE MINT</h3><div class="grid">${listedBooks}</div>` : '');
   } else if (listedBooks) {
-    store = `<div class="grid">${listedBooks}</div>`;
+    store = memberSearch + `<div class="grid">${listedBooks}</div>`;
   } else {
-    store = '<div class="card"><p>This creator has no books on the shelf yet. Books they mint at THE MINT and offer for sale will stand here.</p></div>';
+    store = memberSearch + '<div class="card"><p>This creator has no books on the shelf yet. Books they mint at THE MINT and offer for sale will stand here.</p></div>';
   }
   return layout(c.name + ' — Creator', member, `<div class="card"><div class="phead"><div>${photoImg(c, 'avatar-lg')}</div>
 <div><h1 style="margin:0">${esc(c.name)}</h1>
@@ -641,7 +878,7 @@ ${bio ? `<p style="max-width:640px">${esc(bio)}</p>` : '<p class="small">This cr
 <h2>${isOwner ? 'The flagship store' : esc(c.name) + "'s store"}</h2>
 ${isOwner ? `<p class="small">Every book below is Steven E. Hall's own work, sold through his own Payhip store — the Buy button takes you to that book's Payhip page, where checkout happens and Payhip settles to his PayPal. <b>${FLAGSHIP_CATALOG.length} books</b> stand on this shelf: every title in his catalog whose Payhip page is on record. Member and community books are never sold through Payhip — they sell only here at THE MINT.</p>` : `<p class="small">Books minted at THE MINT and offered by their creator. A member book may also stand as an individual product on Payhip — never as part of any subscription, membership, or pass.</p>`}
 ${store}
-${minted.length && !isOwner ? `<h2>Minted by ${esc(c.name)}</h2><div class="grid">${minted.map(b => bookCard(b, null)).join('')}</div>` : ''}`);
+${minted.length && !isOwner ? `<h2>Minted by ${esc(c.name)}</h2><div class="grid">${minted.filter(titleHit).map(b => bookCard(b, null)).join('')}</div>` : ''}`);
 }
 function creatorsIndex(member) {
   const creators = state.members.slice().sort((a, b) => (a.role === 'owner' ? -1 : b.role === 'owner' ? 1 : a.createdAt - b.createdAt));
@@ -790,12 +1027,13 @@ const server = http.createServer(async (req, res) => {
   try {
     /* ----- public pages ----- */
     if (p === '/' && req.method === 'GET') return send(res, 200, 'text/html', frontDoor(sessionMember(req)));
-    if (p === '/store' && req.method === 'GET') return send(res, 200, 'text/html', storePage(sessionMember(req)));
+    if (p === '/search' && req.method === 'GET') return send(res, 200, 'text/html', searchPage(sessionMember(req), u.searchParams.get('q') || '', u.searchParams.get('theme') || '', u.searchParams.get('sort') || ''));
+    if (p === '/store' && req.method === 'GET') return send(res, 200, 'text/html', storePage(sessionMember(req), u.searchParams.get('q') || ''));
     if (p === '/creators' && req.method === 'GET') return send(res, 200, 'text/html', creatorsIndex(sessionMember(req)));
     if (p.startsWith('/creator/') && req.method === 'GET') {
       const c = memberBySlug(decodeURIComponent(p.slice('/creator/'.length)));
       if (!c) return send(res, 404, 'text/html', layout('Not found', sessionMember(req), '<h1>404</h1><p>That creator is not in this house.</p>'));
-      return send(res, 200, 'text/html', creatorPage(sessionMember(req), c));
+      return send(res, 200, 'text/html', creatorPage(sessionMember(req), c, u.searchParams.get('q') || ''));
     }
     if (p.startsWith('/photo/') && req.method === 'GET') {
       const c = state.members.find(x => x.id === p.slice('/photo/'.length));

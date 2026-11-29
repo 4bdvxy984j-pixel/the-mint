@@ -29,6 +29,25 @@ fence: member books are INDIVIDUAL Payhip products only — never inside
 any Payhip subscription/membership/pass (those carry Steven's catalog
 only).
 
+PHASE 4 (build 2026.11.29.4): SECTIONS, SEARCH & THE FULL SHINE. The
+public catalog (front door + flagship store) stands in six headed
+sections by type — Horror — Daily Dread (39), Erotic (40), Starlight
+Diner — The Musical (6), Velvet After Midnight — The Musical (6),
+Collections & Volumes — The Lady's Feet Collection (5), Complete
+Bundles (2) — each with its count, series in episode/volume order,
+horror and erotic newest first by the record's date/number. A public
+search menu (no sign-in) offers text search across titles, themes, and
+the books' own record blurbs, tap-to-filter theme chips drawn only
+from themes on record (Halloween 3, Thanksgiving 3, Cosmic Horror 20,
+Sound Horror 21, Lady's Feet 25, Food 20, Musicals 12), and sorting
+(shelf order / newest / A–Z / price). Section, date, number, and theme
+for every book live in CATALOG_META in server.js, sourced from the
+production records (the horror and erotic topics logs, the horror
+monthly-theme file, the musical run log) — never invented. The
+Community Shelf and member stores carry title search in the same
+pattern. A beauty pass refined the whole house on Phase 3's art
+direction.
+
 PHASE 3 (build 2026.11.29.3): REAL COVERS + THE PUBLIC CATALOG + THE
 BEAUTIFUL DOOR. The flagship catalog stands at 98 books (the 90 from the
 house logs + 8 verified on their live Payhip pages on 2026-11-29: the
