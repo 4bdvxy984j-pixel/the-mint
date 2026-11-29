@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: the-mint
+    runtime: node
+    buildCommand: ""
+    startCommand: node server.js
+    plan: free
+    envVars:
+      - key: MINT_OWNER_KEY
+        sync: false
+      - key: MINT_PUBLIC_URL
+        sync: false

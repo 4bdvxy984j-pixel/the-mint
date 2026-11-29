@@ -1,0 +1,21 @@
+# THE MINT — the audiobook foundry (Hallsenterprise)
+
+A single-file Node house (zero dependencies, Node >= 18). Members subscribe,
+earn monthly credits, and commission audiobooks from written instructions.
+Production is worked by the house from the owner Command Deck (`/master`).
+Every delivered book is minted one-of-one: the SHA-256 fingerprint of its
+MP3 is struck onto the house's hash-chained receipt ledger with its creator,
+its edition (1 of 1), and every later change of owner. Anyone can verify a
+mint at `/verify`. Members may list books on the Community Shelf (`/store`);
+listings need owner approval; a claim holds the sale in the deck until the
+owner confirms the PayPal payment actually landed — only then does ownership
+transfer on the chain and the creator's 50% of the landed amount accrue.
+
+Run: `node server.js` (PORT env, default 3216).
+Owner: set `MINT_OWNER_KEY` in the environment — the owner's member key
+follows it on every boot. Without it, first boot mints a key and prints it
+once in the logs.
+State: `data/runtime/state.json` (+ book files under `data/runtime/files/`).
+On a diskless host a redeploy re-seeds owner + settings; members/books/chain
+restart from a named genesis. The Command Deck carries an audit-bundle
+export — the house's restorable memory. See the deck for the full truth.
