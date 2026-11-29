@@ -51,6 +51,16 @@ actions, hover lift, active press, visible focus rings, 44px targets,
 (shelf kinds with true live counts + the Maker's 11 made-to-order
 kinds, preselecting at /make?genre=) on every book page, the door,
 and the flagship store.
+URGENT ADDITION (build 2026.11.29.8): THE FIRST MINTING IS PINNED
+TO THE SEED. The flagship's own commissioned book (minted live on
+build .6, fingerprint bace688d…, listed on the Community Shelf at
+$5.00) was born on a diskless life; it now stands in PINNED_BOOKS in
+server.js with its masters in pinned-media.js, and every reseed
+restores the order, the book with its true mint fingerprint, the
+owner's library holding, the approved listing, and the delivered
+audio + cover files themselves — the delivered file rebuilt by the
+house's own ID3 construction and hash-checked against the mint
+fingerprint at restore time.
 
 PHASE 6 (build 2026.11.29.6): THE MAKER, BEAUTIFULLY PLACED — AND
 SIMPLE. Steven's design law: "easy and simple enough a kid can use it,

@@ -15,8 +15,8 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 
-const BUILD = '2026.11.29.7';
-const RELEASE = 'THE MINT — Phase 7: Every Copy Shows Its Original (74 books standing · 67 originals minted)';
+const BUILD = '2026.11.29.8';
+const RELEASE = 'THE MINT — Phase 7: Every Copy Shows Its Original (74 books standing · 67 originals minted · The First Minting pinned to the seed)';
 const PORT = process.env.PORT || 3216;
 const ROOT = __dirname;
 const RUNTIME = process.env.MINT_RUNTIME_DIR || path.join(ROOT, 'data', 'runtime');
@@ -145,6 +145,71 @@ const ORIGINALS_SEED = [
   { c: "gEnNT", f: "f04c033d58a07fac052f6d3ec00f7cbbb7fa5c68977950ef2e6fd2f47eaf20cc", s: 1710, b: 27361702 },
   { c: "xfqUv", f: "7924ae2cb4601c1772ae45191057e0a30779a57fb2d660013bf88ee88b8cc95b", s: 1770, b: 28319395 }
 ];
+/* ---------------- Phase 7 (urgent addition): PINNED HOUSE BOOKS ----------------
+   "The First Minting" — the flagship's own commissioned book, produced
+   end-to-end on the live house on 2026-11-29 (order o1c843322582a,
+   delivered + minted 1-of-1 at 07:28 UTC, mint receipt 13 on its chain,
+   listed on the Community Shelf at $5.00, listing l4a6e2be44304) — was
+   born on a diskless life and a reseed would kill it. It therefore
+   joins the pinned boot seed, the same restoration standard as the
+   catalog originals: every reseed restores the order, the book with
+   its TRUE mint fingerprint, the owner's library holding, the approved
+   $5.00 listing, and — via pinned-media.js — the delivered audio and
+   cover files themselves. The delivered file is rebuilt at restore
+   time with the house's own deliver-path construction (id3Tag +
+   stripId3 over the master in pinned-media.js) and its SHA-256 is
+   checked against the mint fingerprint: the reconstruction was proven
+   byte-for-byte before this seed was written (master e48f44d0… →
+   delivered bace688d…). The book's mintReceipt is re-struck on the
+   restoring chain (a fresh chain cannot carry the old receipt number;
+   the fingerprint is the identity, and /verify resolves by it). The
+   delivery token is re-derived deterministically from the fingerprint
+   — the original delivery email was queued UNSENT and never sent, so
+   no live link dies. The brief's mood/notes are reconstructed from
+   the production record in BUILD-RECORD-2026-11-29.md. */
+let PINNED_MEDIA = {};
+try { PINNED_MEDIA = require('./pinned-media.js'); } catch (e) { PINNED_MEDIA = {}; }
+const PINNED_BOOKS = [{
+  id: 'bk35d7aa42f17f', orderId: 'o1c843322582a', listingId: 'l4a6e2be44304',
+  title: 'The First Minting', genre: 'Horror',
+  description: 'An old bookbinder. A widow\'s impossible commission. A book that writes tomorrow in the night — and a last page that must never be read.\n\nElias Vane has bound other men\'s memories for fifty years. When Corvina Hale brings him paper that is warm as skin and asks him to bind it blank, he makes the finest book of his life — and wakes to find it filled, in a clerkly hand, with the day he is about to live. Every morning a new page. Every day arriving already spent. Until the writing reaches the final leaf, and the law of the book is spoken aloud: when the writing reaches the last page, the story ends that night.\n\nA gothic tale of grief, craft, and the one first time no man can live twice. Written by Steven E. Hall.\n\nRunning time: 28:50. Minted one of one at THE MINT — the audiobook foundry by Hallsenterprise. Created by Steven E. Hall from their own instructions.',
+  runtimeSec: 1730, runtimeSource: 'ffprobe — measured from the delivered file',
+  fingerprint: 'bace688ded92f2042b24d0239e234c58ef2514e1a3b26626ac973d8babbbde83',
+  mintedAt: Date.parse('2026-11-29T07:28:00.000Z'), priceCents: 500, creditCost: 1,
+  brief: { workingTitle: 'The First Minting', genre: 'Horror', mood: 'gothic, grief-haunted', lengthTier: 'short', voices: 'Narrator + character voices', format: 'one-off', seriesName: '', notes: 'A bookbinder whose blank pages fill each night with his own life one day ahead — gothic literary horror. All characters adults.' }
+}];
+function writePinnedMedia(pb) {
+  try {
+    const media = PINNED_MEDIA[pb.id]; if (!media) return;
+    fs.mkdirSync(FILES_DIR, { recursive: true });
+    const audioPath = path.join(FILES_DIR, pb.id + '.mp3');
+    if (!fs.existsSync(audioPath) && media.audioB64) {
+      const delivered = Buffer.concat([id3Tag(pb.title, FLAGSHIP_NAME), stripId3(Buffer.from(media.audioB64, 'base64'))]);
+      fs.writeFileSync(audioPath, delivered);
+      if (shaFile(delivered) !== pb.fingerprint) console.log('PINNED MEDIA WARNING: restored audio hash differs from the mint fingerprint for ' + pb.id);
+    }
+    const coverPath = path.join(FILES_DIR, pb.id + '.jpg');
+    if (!fs.existsSync(coverPath) && media.coverB64) fs.writeFileSync(coverPath, Buffer.from(media.coverB64, 'base64'));
+  } catch (e) { console.log('PINNED MEDIA: restore failed for ' + pb.id + ' — ' + e.message); }
+}
+function restorePinnedBooks(owner) {
+  let changed = false;
+  for (const pb of PINNED_BOOKS) {
+    writePinnedMedia(pb);
+    if (state.books.some(b => b.id === pb.id)) continue;
+    state.orders.push({ id: pb.orderId, memberId: owner.id, at: pb.mintedAt, status: 'delivered', brief: pb.brief, creditCost: pb.creditCost, bookId: pb.id, refusal: null });
+    state.counters.commissions += 1;
+    const book = { id: pb.id, title: pb.title, creatorId: owner.id, description: pb.description, genre: pb.genre, runtimeSec: pb.runtimeSec, runtimeSource: pb.runtimeSource, file: pb.id + '.mp3', coverFile: pb.id + '.jpg', fingerprint: pb.fingerprint, deliveryToken: sha('mint-delivery:' + pb.fingerprint).slice(0, 32), mintedAt: pb.mintedAt, mintReceipt: 0, ownerId: owner.id, edition: '1 of 1' };
+    state.books.push(book);
+    const mr = receipt('book-minted', { book: pb.id, fingerprint: pb.fingerprint, creator: owner.id, owner: owner.id, order: pb.orderId, title: pb.title, restored: 'pinned-seed' });
+    book.mintReceipt = mr.seq;
+    state.counters.booksMinted += 1;
+    state.listings.push({ id: pb.listingId, bookId: pb.id, sellerId: owner.id, priceCents: pb.priceCents, status: 'approved', at: pb.mintedAt, decidedAt: pb.mintedAt });
+    receipt('listing-approved', { listing: pb.listingId, book: pb.id, restored: 'pinned-seed' });
+    changed = true;
+  }
+  if (changed) saveNow();
+}
 function buildOriginals() {
   return ORIGINALS_SEED.map(o => {
     const e = FLAGSHIP_CATALOG_SEED.find(x => x.code === o.c);
@@ -1926,7 +1991,7 @@ function bootSeed() {
     state.originals = buildOriginals();
     if (state.seededAt) { receipt('originals-seeded', { count: state.originals.length, restored: true, note: 'The catalog originals registry restored whole from the pinned seed (Phase 7).' }); saveNow(); return; }
   }
-  if (state.seededAt) { saveNow(); return; }
+  if (state.seededAt) { if (existingOwner) restorePinnedBooks(existingOwner); saveNow(); return; }
   let owner = existingOwner;
   if (!owner) {
     if (envKey) {
@@ -1943,6 +2008,7 @@ function bootSeed() {
   owner.name = FLAGSHIP_NAME; owner.slug = FLAGSHIP_SLUG; owner.bio = FLAGSHIP_BIO;
   receipt('house-seeded', { owner: owner.keyId, note: 'THE MINT opened. Settings at house defaults; membership in test mode until Steven sets the price and PayPal is live.' });
   receipt('flagship-seeded', { slug: FLAGSHIP_SLUG, name: FLAGSHIP_NAME, catalog: FLAGSHIP_CATALOG.length, note: "Steven E. Hall's flagship profile + catalog seed — boot-pinned, returns whole after any genesis reseed. Catalog lists only books whose Payhip URL is on record." });
+  restorePinnedBooks(owner);
   receipt('originals-seeded', { count: state.originals.length, note: 'The catalog originals stand on the registry from genesis — every fingerprint computed from the real master recording on 2026-11-29 and pinned in the seed, so every reseed restores the registry whole (Phase 7). Books with no single master file carry no fingerprint and read Original not yet minted.' });
   state.seededAt = Date.now();
   saveNow();
