@@ -479,7 +479,7 @@ ${myEarnings.length ? `<div class="card"><table><tr><th>When</th><th>What</th><t
 <h2>Your credit trail — from the chain</h2>
 ${creditTrail.length ? `<div class="card"><table><tr><th>When</th><th>Movement</th><th>Credits</th><th>Balance after</th></tr>${creditTrail.map(r => `<tr><td>${when(r.at)}</td><td>${esc(r.kind.replace('credits-', ''))}${r.data.reason ? ' — ' + esc(r.data.reason) : ''}</td><td>${r.kind === 'credits-spent' ? '-' : '+'}${r.data.credits}</td><td>${r.data.balance}</td></tr>`).join('')}</table></div>` : '<div class="card"><p>No credit movements yet.</p></div>'}
 <div class="card"><h2>Your public creator profile</h2>
-<p class="small">Your storefront stands at <a href="/creator/${esc(ensureSlug(member))}">/creator/${esc(ensureSlug(member))}</a> — your picture, your author description, and the books you offer. Member books sell only at THE MINT, never through Payhip.</p>
+<p class="small">Your storefront stands at <a href="/creator/${esc(ensureSlug(member))}">/creator/${esc(ensureSlug(member))}</a> — your picture, your author description, and the books you offer. Your books may also list on Payhip as individual products through the house — never inside any subscription, membership, or pass.</p>
 <form onsubmit="return saveProfile(this)"><label>Author description (shown on your public profile)</label><textarea name="bio" rows="4" maxlength="1200">${esc(member.bio || '')}</textarea>
 <label>Profile picture (optional — a small square image works best)</label><input type="file" id="pfPhoto" accept="image/*">
 <p><button class="ghost">Save profile</button></p><p class="small" id="pfMsg"></p></form></div>
@@ -543,7 +543,7 @@ function creatorPage(member, c) {
 ${bio ? `<p style="max-width:640px">${esc(bio)}</p>` : '<p class="small">This creator has not written an author description yet.</p>'}
 </div></div></div>
 <h2>${isOwner ? 'The flagship store' : esc(c.name) + "'s store"}</h2>
-${isOwner ? `<p class="small">Every book below is Steven E. Hall's own work, sold through his own Payhip store — the Buy button takes you to that book's Payhip page, where checkout happens and Payhip settles to his PayPal. <b>${FLAGSHIP_CATALOG.length} books</b> stand on this shelf: every title in his catalog whose Payhip page is on record. Member and community books are never sold through Payhip — they sell only here at THE MINT.</p>` : `<p class="small">Books minted at THE MINT and offered by their creator. Member books sell only here at THE MINT — never through Payhip.</p>`}
+${isOwner ? `<p class="small">Every book below is Steven E. Hall's own work, sold through his own Payhip store — the Buy button takes you to that book's Payhip page, where checkout happens and Payhip settles to his PayPal. <b>${FLAGSHIP_CATALOG.length} books</b> stand on this shelf: every title in his catalog whose Payhip page is on record. Member and community books are never sold through Payhip — they sell only here at THE MINT.</p>` : `<p class="small">Books minted at THE MINT and offered by their creator. A member book may also stand as an individual product on Payhip — never as part of any subscription, membership, or pass.</p>`}
 ${store}
 ${minted.length && !isOwner ? `<h2>Minted by ${esc(c.name)}</h2><div class="grid">${minted.map(b => bookCard(b, null)).join('')}</div>` : ''}`);
 }
@@ -604,7 +604,9 @@ ${state.books.length ? `<table><tr><th>Title</th><th>Fingerprint</th><th>Creator
 <div class="card"><h2>Flagship profile &amp; store</h2>
 <p class="small">Steven E. Hall — founding author — <a href="/creator/${FLAGSHIP_SLUG}">/creator/${FLAGSHIP_SLUG}</a> · photo: embedded profile reference (verified JPEG) · catalog seed: <b>${FLAGSHIP_CATALOG.length} books</b> with verified Payhip links (of 207 store products counted 2026-11-28 — the rest have no verified title-to-link pairing on record and are never guessed). The seed is boot-pinned: it returns whole after any genesis reseed.</p></div>
 <div class="card"><h2>Payhip Bridge — Steven's catalog only</h2>
-<p class="small"><b>Steven's fence (2026-11-29): member and community books NEVER flow into Payhip, in any form.</b> Member books sell only at THE MINT, through the held-sale flow above. This bridge serves <b>only Steven's own catalog</b> — the flagship books that already live on his Payhip store (whose payouts settle to his PayPal). For a flagship book it builds a small pack (description with the book's Payhip page + pack.json) for record-keeping and relisting checks. <b>What the bridge does not do:</b> Payhip has no product API, so listing itself stays a browser step for a human hand. The bridge never pretends otherwise — and it will refuse any member book it is handed.</p>
+<p class="small"><b>Steven's reconciled law (2026-11-29):</b> member books MAY list on Payhip as <b>individual products</b> through this bridge — the creator is credited in every pack, and their ${'${state.config.splitPercent}'}% of what lands is tracked on the chain and struck through the held-sale/confirm flow when a Payhip sale is recorded here. What NEVER happens: member books are <b>never part of any Payhip subscription, membership, or pass</b> — subscriptions carry Steven's own catalog only. For a flagship book the bridge builds a small pack (description with the book's Payhip page + pack.json). <b>What the bridge does not do:</b> Payhip has no product API, so listing itself stays a browser step for a human hand.</p>
+<h3>Member books — individual Payhip listings</h3>
+${state.books.length ? `<table><tr><th>Book</th><th>Creator</th><th>Pack</th></tr>${state.books.map(b => `<tr><td>${esc(b.title)}</td><td>${memberName(b.creatorId)}</td><td><button class="ghost" onclick="makePack('${b.id}')">Generate listing pack</button> <span class="small" id="pk-${b.id}"></span></td></tr>`).join('')}</table>` : '<p>No member books minted yet.</p>'}
 <table><tr><th>Flagship book</th><th>Payhip page</th><th>Pack</th></tr>${FLAGSHIP_CATALOG.map(c => `<tr><td>${esc(c.title)}</td><td><a href="${esc(c.payhipUrl)}" target="_blank" rel="noopener">${esc(c.payhipUrl)}</a></td><td><button class="ghost" onclick="makeCatalogPack('${c.code}')">Generate pack</button> <span class="small" id="cpk-${c.code}"></span></td></tr>`).join('')}</table></div>
 <div class="card"><h2>Outbox — mail the house owes (${unsent.length} unsent)</h2>
 <p class="small">House mail (SMTP) is not configured for THE MINT, so delivery notices queue here as <b>UNSENT</b> — visible, with their download links, never reported as sent. When mail is wired, this queue drains for real.</p>
@@ -638,6 +640,31 @@ async function deliver(id){const m=document.getElementById('dm-'+id);m.textConte
 async function saveSettings(f){const body={testMode:f.testMode.value==='true',membershipPriceCents:Math.round(parseFloat(f.membershipPrice.value||'0')*100),creditsPerMonth:parseInt(f.creditsPerMonth.value||'0',10),bookCosts:{short:parseInt(f.costShort.value||'0',10),standard:parseInt(f.costStandard.value||'0',10),long:parseInt(f.costLong.value||'0',10)},splitPercent:parseInt(f.splitPercent.value||'50',10),paypalEmail:f.paypalEmail.value};
  const j=await jpost('/api/master/settings',body);document.getElementById('setMsg').innerHTML=j.ok?'<span class="ok">Saved — receipt #'+j.receipt+'.</span>':'<span class="err">'+(j.error||'Failed.')+'</span>';return false}
 </script>`);
+}
+
+/* ---------------- Payhip Bridge pack builder ----------------
+   Steven's final word (2026-11-29): Payhip listing is the STANDARD store
+   route for member books. Every deck-approved member book gets its pack:
+   MP3 named exactly after the book, cover, description carrying the
+   creator's name, the exact runtime, and the mint fingerprint — plus the
+   standing line that the book is an INDIVIDUAL product only, never part
+   of any Payhip subscription/membership/pass. A Payhip sale is recorded
+   in the deck (held-sale/confirm) so the creator's 50% is struck. */
+function buildMemberPack(b) {
+  const dir = path.join(PACKS_DIR, b.id);
+  fs.mkdirSync(dir, { recursive: true });
+  const mp3Name = safeFileName(b.title) + '.mp3';
+  fs.copyFileSync(path.join(FILES_DIR, b.file), path.join(dir, mp3Name));
+  const files = [mp3Name];
+  if (b.coverFile && fs.existsSync(path.join(FILES_DIR, b.coverFile))) { const cn = 'cover' + path.extname(b.coverFile); fs.copyFileSync(path.join(FILES_DIR, b.coverFile), path.join(dir, cn)); files.push(cn); }
+  const creator = memberById(b.creatorId);
+  const desc = (b.description || '') + '\n\nRunning time: ' + mmss(b.runtimeSec) + '\nWritten by ' + (creator ? creator.name : 'a member of THE MINT') + ' — minted one of one at THE MINT, the audiobook foundry by Hallsenterprise. Mint fingerprint (SHA-256): ' + b.fingerprint + '\n\nSold as an individual product only — never part of any subscription, membership, or pass.';
+  fs.writeFileSync(path.join(dir, 'description.txt'), desc);
+  files.push('description.txt');
+  fs.writeFileSync(path.join(dir, 'pack.json'), JSON.stringify({ title: b.title, creator: creator ? creator.name : '', runtimeSec: b.runtimeSec, runtime: mmss(b.runtimeSec), fingerprint: b.fingerprint, mp3: mp3Name, splitPercent: state.config.splitPercent, note: 'INDIVIDUAL PRODUCT LISTING ONLY — never add this book to any Payhip subscription, membership, or pass (subscriptions carry Steven\'s own catalog only). Upload the MP3 + cover to Payhip as a single product, paste description.txt, set the price. Payhip has no product API, so listing is a manual browser step. When this book sells on Payhip, record the sale in the Command Deck held-sale/confirm flow so the creator\'s ' + state.config.splitPercent + '% of what landed is struck on the chain.' }, null, 2));
+  files.push('pack.json');
+  receipt('payhip-pack-made', { book: b.id, files });
+  return files;
 }
 
 /* ---------------- HTTP plumbing ---------------- */
@@ -938,8 +965,10 @@ const server = http.createServer(async (req, res) => {
       l.status = p.endsWith('approve') ? 'approved' : 'rejected';
       l.decidedAt = Date.now();
       receipt(l.status === 'approved' ? 'listing-approved' : 'listing-rejected', { listing: l.id, book: l.bookId });
+      let packFiles = null;
+      if (l.status === 'approved') { const bk2 = state.books.find(x => x.id === l.bookId); if (bk2) { try { packFiles = buildMemberPack(bk2); } catch (e) { packFiles = null; } } }
       saveNow();
-      return sendJson(res, 200, { ok: true });
+      return sendJson(res, 200, { ok: true, packFiles });
     }
     if (p === '/api/master/sale/confirm' && req.method === 'POST') {
       if (!ownerOnly()) return sendJson(res, 403, { ok: false });
@@ -1002,11 +1031,31 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, receipt: r.seq });
     }
     if (p === '/api/master/pack' && req.method === 'POST') {
-      /* STEVEN'S FENCE (2026-11-29): member/community content never flows
-         into Payhip in any form. Minted member books sell ONLY at THE MINT.
-         The bridge serves Steven's own flagship catalog — see
-         /api/master/catalog-pack. This endpoint refuses every minted book. */
-      return sendJson(res, 403, { ok: false, error: "Steven's fence: member books never go to Payhip. They sell only at THE MINT. The Payhip Bridge serves Steven's own catalog only." });
+      /* STEVEN'S RECONCILED LAW (2026-11-29): member books MAY list on
+         Payhip as INDIVIDUAL PRODUCTS through this bridge (deck approval
+         is this endpoint being owner-only), with the creator's 50% of
+         what lands tracked on the chain exactly as with on-Mint sales.
+         Member books are NEVER part of any Payhip subscription,
+         membership, or pass — subscriptions carry Steven's catalog only. */
+      if (!ownerOnly()) return sendJson(res, 403, { ok: false });
+      const bd = await readJson(req);
+      const bk = state.books.find(x => x.id === bd.bookId);
+      if (!bk) return sendJson(res, 400, { ok: false, error: 'No such book.' });
+      const dir2 = path.join(PACKS_DIR, bk.id);
+      fs.mkdirSync(dir2, { recursive: true });
+      const mp3Name2 = safeFileName(bk.title) + '.mp3';
+      fs.copyFileSync(path.join(FILES_DIR, bk.file), path.join(dir2, mp3Name2));
+      const files2 = [mp3Name2];
+      if (bk.coverFile && fs.existsSync(path.join(FILES_DIR, bk.coverFile))) { const cn2 = 'cover' + path.extname(bk.coverFile); fs.copyFileSync(path.join(FILES_DIR, bk.coverFile), path.join(dir2, cn2)); files2.push(cn2); }
+      const creator2 = memberById(bk.creatorId);
+      const desc2 = (bk.description || '') + '\n\nRunning time: ' + mmss(bk.runtimeSec) + '\nWritten by ' + (creator2 ? creator2.name : 'a member of THE MINT') + ' — minted one of one at THE MINT, the audiobook foundry by Hallsenterprise. Mint fingerprint (SHA-256): ' + bk.fingerprint + '\n\nSold as an individual product only — never part of any subscription, membership, or pass.';
+      fs.writeFileSync(path.join(dir2, 'description.txt'), desc2);
+      files2.push('description.txt');
+      fs.writeFileSync(path.join(dir2, 'pack.json'), JSON.stringify({ title: bk.title, creator: creator2 ? creator2.name : '', runtimeSec: bk.runtimeSec, runtime: mmss(bk.runtimeSec), fingerprint: bk.fingerprint, mp3: mp3Name2, splitPercent: state.config.splitPercent, note: 'INDIVIDUAL PRODUCT LISTING ONLY — never add this book to any Payhip subscription, membership, or pass (subscriptions carry Steven\'s own catalog only). Upload the MP3 + cover to Payhip as a single product, paste description.txt, set the price. Payhip has no product API, so listing is a manual browser step. When this book sells on Payhip, record the sale in the Command Deck held-sale/confirm flow so the creator\'s ' + state.config.splitPercent + '% of what landed is struck on the chain.' }, null, 2));
+      files2.push('pack.json');
+      receipt('payhip-pack-made', { book: bk.id, files: files2 });
+      saveNow();
+      return sendJson(res, 200, { ok: true, files: files2 });
     }
     if (p === '/api/master/catalog-pack' && req.method === 'POST') {
       if (!ownerOnly()) return sendJson(res, 403, { ok: false });

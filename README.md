@@ -20,10 +20,14 @@ every one of his books whose Payhip page is on record in the house's
 logs, each buying through its own Payhip page (checkout on Payhip;
 Payhip settles to his PayPal).
 
-STEVEN'S FENCE (2026-11-29): member/community content NEVER flows into
-Payhip in any form. Member books sell only at THE MINT (held-sale
-flow). The Payhip Bridge in the Command Deck serves Steven's own
-flagship catalog only and refuses any member book handed to it.
+STEVEN'S PAYHIP LAW (2026-11-29, final word): Payhip listing is the
+standard store route for member books — every deck-approved member book
+gets a Bridge pack (creator credited by name, mint fingerprint in the
+pack, title-named MP3); a Payhip sale is recorded in the deck so the
+creator's 50% of what lands is struck on the chain. The one standing
+fence: member books are INDIVIDUAL Payhip products only — never inside
+any Payhip subscription/membership/pass (those carry Steven's catalog
+only).
 
 Run: `node server.js` (PORT env, default 3216).
 Owner: set `MINT_OWNER_KEY` in the environment — the owner's member key
