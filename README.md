@@ -64,6 +64,21 @@ the footer links as ghost pills on the house button system
 Gatekeeper note (the house is enrolled on its own gate), the
 build stamp small and quiet, and generous bottom padding.
 
+PHASE 9 (build 2026.11.29.10): THE CARD IN ELEGANT SERIF. The
+Mint Card PNG's lettering — drawn until now in an engraved 5×7
+hand font — is set in Gelasio, the metric twin of Georgia (the
+serif the house's own pages wear), rasterized by the house's
+own TrueType engine in card-type.js: real glyph outlines,
+coverage-accurate anti-aliasing, GPOS kerning as the font
+carries it, Bold display for the brand, title, and the gold
+standing line, letterspaced caps for the labels, clean Regular
+values — same canvas, same frame, same registry-drawn data.
+Gelasio is Copyright 2022 The Gelasio Project Authors, SIL
+Open Font License 1.1 (CARD-FONT-LICENSE.txt); the subsets
+embedded in card-type.js were made with fontTools from the
+project's official static TTFs. The 5×7 engine remains in
+server.js only as a fallback should card-type.js fail to load.
+
 PHASE 7 (build 2026.11.29.7): EVERY COPY SHOWS ITS ORIGINAL — PLUS
 ONE BUTTON LANGUAGE AND EVERY KIND OF STORY. Steven's order: wherever
 a copy is, the minted original is listed beside it. 67 of the 74

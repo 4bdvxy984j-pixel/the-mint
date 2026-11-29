@@ -15,8 +15,8 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 
-const BUILD = '2026.11.29.9';
-const RELEASE = 'THE MINT — Phase 8: Numbered Editions of 100, the Stamp & the Mint Card (every original carries a numbered edition; every copy is stamped inside its own file; every item wears its Mint Card)';
+const BUILD = '2026.11.29.10';
+const RELEASE = 'THE MINT — Phase 9: The Card in Elegant Serif (the Mint Card lettering is drawn in Gelasio, the Georgia-class serif the house wears, by the house\u2019s own TrueType engine)';
 const PORT = process.env.PORT || 3216;
 const ROOT = __dirname;
 const RUNTIME = process.env.MINT_RUNTIME_DIR || path.join(ROOT, 'data', 'runtime');
@@ -378,11 +378,20 @@ function restoreEditions(owner) {
    receipt, CURRENT keeper (the card follows ownership), and its
    /verify address. On the page it is HTML; the download is a PNG the
    house draws itself (zero dependencies: a minimal PNG encoder over
-   node:zlib, an engraved 5×7 hand font, and cover art decoded through
-   the house's own ffmpeg when present — a drawn monogram panel when
+   node:zlib, and cover art decoded through the house's own ffmpeg
+   when present — a drawn monogram panel when
    it is not). A card shows public facts only, to owner and stranger
-   alike; the audio itself stays keeper-gated as always. */
+   alike; the audio itself stays keeper-gated as always.
+   Phase 9 (build 2026.11.29.10, Steven's tap: "Refine the card's
+   lettering to elegant serif"): the PNG's lettering is set in
+   Gelasio — the metric twin of Georgia, the serif the house's pages
+   wear — rasterized by the house's own TrueType engine in
+   card-type.js (OFL 1.1; license in CARD-FONT-LICENSE.txt). The
+   engraved 5×7 hand font below remains only as a fallback should
+   card-type.js ever fail to load; the serif is the card's face. */
 const zlib = require('zlib');
+let CARD_TYPE = null;
+try { CARD_TYPE = require('./card-type.js'); } catch (e) { CARD_TYPE = null; }
 const FONT5x7 = {
   'A': ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'], 'B': ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'],
   'C': ['.####', '#....', '#....', '#....', '#....', '#....', '.####'], 'D': ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.'],
@@ -485,9 +494,7 @@ function coverRawForCard(d, w, h) {
   });
 }
 const cardPngCache = new Map();
-async function renderCardPng(d) {
-  const cacheKey = d.ref + '|' + d.ownerName + '|' + d.fp + '|' + d.claimed;
-  if (cardPngCache.has(cacheKey)) return cardPngCache.get(cacheKey);
+async function renderCardPngBitmap(d) {
   const W = 1200, H = 760;
   const px = Buffer.alloc(W * H * 4);
   const C = { bg: [23, 19, 16], panel: [34, 27, 22], copper: [208, 138, 62], gold: [240, 178, 105], ink: [243, 233, 210], dim: [184, 168, 136], line: [74, 58, 40] };
@@ -536,7 +543,73 @@ async function renderCardPng(d) {
   text('VERIFY THIS CARD ON THE LEDGER:', X, y, 2, C.dim); y += 30;
   text('THE-MINT.ONRENDER.COM/VERIFY?FP=', X, y, 2, C.copper); y += 26;
   for (let i = 0; i < d.verifyRef.length; i += 48) { text(d.verifyRef.slice(i, i + 48), X, y, 2, C.copper); y += 26; }
-  const png = encodePng(W, H, px);
+  return encodePng(W, H, px);
+}
+/* The card in elegant serif (Phase 9) — same canvas, same frame, same
+   registry-drawn data; the lettering is Gelasio via card-type.js:
+   Bold display for brand / title / the standing line in gold,
+   letterspaced Regular caps for the labels, clean Regular values. */
+async function renderCardPngSerif(d) {
+  const T = CARD_TYPE;
+  const W = 1200, H = 760;
+  const px = Buffer.alloc(W * H * 4);
+  const C = { bg: [23, 19, 16], panel: [34, 27, 22], copper: [208, 138, 62], gold: [240, 178, 105], ink: [243, 233, 210], dim: [184, 168, 136], line: [74, 58, 40] };
+  function fill(x, y, w, h, c) { for (let j = Math.max(0, y); j < Math.min(H, y + h); j++) for (let i = Math.max(0, x); i < Math.min(W, x + w); i++) { const k = (j * W + i) * 4; px[k] = c[0]; px[k + 1] = c[1]; px[k + 2] = c[2]; px[k + 3] = 255; } }
+  fill(0, 0, W, H, C.bg);
+  fill(16, 16, W - 32, 5, C.copper); fill(16, H - 21, W - 32, 5, C.copper); fill(16, 16, 5, H - 32, C.copper); fill(W - 21, 16, 5, H - 32, C.copper);
+  fill(30, 30, W - 60, 2, C.line); fill(30, H - 32, W - 60, 2, C.line); fill(30, 30, 2, H - 60, C.line); fill(W - 32, 30, 2, H - 60, C.line);
+  const covW = 380, covH = 380, covX = 64, covY = 96;
+  const raw = await coverRawForCard(d, covW, covH);
+  if (raw) { for (let j = 0; j < covH; j++) for (let i = 0; i < covW; i++) { const s = (j * covW + i) * 3, k = ((covY + j) * W + covX + i) * 4; px[k] = raw[s]; px[k + 1] = raw[s + 1]; px[k + 2] = raw[s + 2]; px[k + 3] = 255; } }
+  else {
+    fill(covX, covY, covW, covH, C.panel);
+    const ch = (d.title || 'M').trim().charAt(0).toUpperCase();
+    const wch = T.measure(T.BOLD, ch, 190, 0);
+    T.drawText(px, W, H, T.BOLD, ch, covX + (covW - wch) / 2, covY + covH / 2 + 66, { size: 190, color: C.copper });
+  }
+  fill(covX, covY + covH + 14, covW, 2, C.line);
+  T.drawText(px, W, H, T.BOLD, 'THE MINT', covX, covY + covH + 62, { size: 25, color: C.dim, trackingEm: 0.35 });
+  /* facts column */
+  const X = 500, right = W - 60;
+  let y = 112;
+  T.drawText(px, W, H, T.BOLD, 'THE MINT', X, y, { size: 34, color: C.gold, trackingEm: 0.28 }); y += 28;
+  T.drawText(px, W, H, T.REGULAR, 'CERTIFICATE OF MINTING', X, y, { size: 16, color: C.dim, trackingEm: 0.34 }); y += 14;
+  let tSize = 54, lines = T.wrap(T.BOLD, d.title, tSize, right - X, 0);
+  while (lines.length > 3 && tSize > 34) { tSize -= 4; lines = T.wrap(T.BOLD, d.title, tSize, right - X, 0); }
+  if (lines.length > 3) lines = lines.slice(0, 3);
+  y += 52;
+  for (const line of lines) { T.drawText(px, W, H, T.BOLD, line, X, y, { size: tSize, color: C.ink }); y += Math.round(tSize * 1.1); }
+  y -= Math.round(tSize * 1.1);
+  y += 38;
+  T.drawText(px, W, H, T.REGULAR, 'by ' + d.creator, X, y, { size: 21, color: C.dim });
+  y += 54;
+  let sSize = 42;
+  while (T.measure(T.BOLD, d.standing, sSize, 0.03) > right - X && sSize > 26) sSize -= 2;
+  const sLines = T.wrap(T.BOLD, d.standing, sSize, right - X, 0.03).slice(0, 2);
+  for (const line of sLines) { T.drawText(px, W, H, T.BOLD, line, X, y, { size: sSize, color: C.gold, trackingEm: 0.03 }); y += Math.round(sSize * 1.12); }
+  y -= Math.round(sSize * 1.12);
+  y += 24;
+  fill(X, y, right - X, 2, C.line); y += 42;
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const dt = new Date(d.mintedAt);
+  const dateStr = dt.getUTCDate() + ' ' + MONTHS[dt.getUTCMonth()] + ' ' + dt.getUTCFullYear();
+  const receiptStr = d.receiptRef ? d.receiptRef.charAt(0).toUpperCase() + d.receiptRef.slice(1) : '';
+  const fact = (label, value) => { T.drawText(px, W, H, T.REGULAR, label, X, y, { size: 15, color: C.dim, trackingEm: 0.24 }); T.drawText(px, W, H, T.REGULAR, value, X + 215, y, { size: 20, color: C.ink }); y += 32; };
+  fact('FINGERPRINT', shortFp(d.fp));
+  if (d.originalFp) fact('STAMPED FROM', 'Original ' + shortFp(d.originalFp));
+  fact('MINTED', dateStr + ' · ' + receiptStr);
+  fact('KEEPER', d.ownerName);
+  fact('EDITION', d.claimed + ' of ' + d.editionSize + ' claimed');
+  y += 6;
+  T.drawText(px, W, H, T.REGULAR, 'VERIFY THIS CARD ON THE LEDGER:', X, y, { size: 14, color: C.dim, trackingEm: 0.22 }); y += 26;
+  T.drawText(px, W, H, T.REGULAR, 'the-mint.onrender.com/verify?fp=', X, y, { size: 17, color: C.copper }); y += 24;
+  for (let i = 0; i < d.verifyRef.length; i += 48) { T.drawText(px, W, H, T.REGULAR, d.verifyRef.slice(i, i + 48), X, y, { size: 17, color: C.copper }); y += 24; }
+  return encodePng(W, H, px);
+}
+async function renderCardPng(d) {
+  const cacheKey = d.ref + '|' + d.ownerName + '|' + d.fp + '|' + d.claimed;
+  if (cardPngCache.has(cacheKey)) return cardPngCache.get(cacheKey);
+  const png = CARD_TYPE ? await renderCardPngSerif(d) : await renderCardPngBitmap(d);
   if (cardPngCache.size > 60) cardPngCache.delete(cardPngCache.keys().next().value);
   cardPngCache.set(cacheKey, png);
   return png;
