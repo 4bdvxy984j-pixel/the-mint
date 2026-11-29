@@ -29,6 +29,23 @@ fence: member books are INDIVIDUAL Payhip products only — never inside
 any Payhip subscription/membership/pass (those carry Steven's catalog
 only).
 
+PHASE 3 (build 2026.11.29.3): REAL COVERS + THE PUBLIC CATALOG + THE
+BEAUTIFUL DOOR. The flagship catalog stands at 98 books (the 90 from the
+house logs + 8 verified on their live Payhip pages on 2026-11-29: the
+five Lady's Feet Collection volumes and three November erotic singles).
+Every catalog book carries its REAL cover — a thumbnail of the book's
+own cover.jpg from its production folder — served by this house from
+/catcover/<code> (no hotlinking: Payhip's pages sit behind bot
+protection, so the covers ship in catalog-data.js, a generated data
+file beside server.js holding base64 thumbnails, blurbs, and running
+times from the production folders' description.txt files, the topics
+logs, and the books' live Payhip pages). The front door is a showcase:
+hero, the featured flagship profile, and the full public catalog in a
+cover grid — every card click-to-opens its book page (/catalog/<code>:
+big cover, description from the record, running time, exact Payhip buy
+route). Creator stores use the same shelf; the Community Shelf grid
+matches the same standard.
+
 Run: `node server.js` (PORT env, default 3216).
 Owner: set `MINT_OWNER_KEY` in the environment — the owner's member key
 follows it on every boot. Without it, first boot mints a key and prints it
