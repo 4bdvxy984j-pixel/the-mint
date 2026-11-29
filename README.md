@@ -11,6 +11,20 @@ listings need owner approval; a claim holds the sale in the deck until the
 owner confirms the PayPal payment actually landed — only then does ownership
 transfer on the chain and the creator's 50% of the landed amount accrue.
 
+Every member also keeps a public creator profile (`/creator/<slug>`):
+profile picture (uploadable, or a monogram), an author description, and
+their store — their listed Mint books with covers, prices, and mint
+badges. The flagship profile (`/creator/steven-e-hall`) is Steven
+E. Hall's, boot-seeded with his verified photo and his own catalog:
+every one of his books whose Payhip page is on record in the house's
+logs, each buying through its own Payhip page (checkout on Payhip;
+Payhip settles to his PayPal).
+
+STEVEN'S FENCE (2026-11-29): member/community content NEVER flows into
+Payhip in any form. Member books sell only at THE MINT (held-sale
+flow). The Payhip Bridge in the Command Deck serves Steven's own
+flagship catalog only and refuses any member book handed to it.
+
 Run: `node server.js` (PORT env, default 3216).
 Owner: set `MINT_OWNER_KEY` in the environment — the owner's member key
 follows it on every boot. Without it, first boot mints a key and prints it

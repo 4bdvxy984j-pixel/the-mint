@@ -15,8 +15,8 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 
-const BUILD = '2026.11.29.1';
-const RELEASE = 'THE MINT — Phase 1: The Foundry Opens';
+const BUILD = '2026.11.29.2';
+const RELEASE = 'THE MINT — Phase 2: Creator Profiles & the Flagship Store';
 const PORT = process.env.PORT || 3216;
 const ROOT = __dirname;
 const RUNTIME = process.env.MINT_RUNTIME_DIR || path.join(ROOT, 'data', 'runtime');
@@ -27,6 +27,21 @@ const DAY = 86400000;
 const PUBLIC_BASE = (process.env.MINT_PUBLIC_URL || '').replace(/\/$/, '');
 const OWNER_EMAIL = process.env.MINT_OWNER_EMAIL || 'stevenh18818@gmail.com';
 const OWNER_NAME = process.env.MINT_OWNER_NAME || 'Steven Hall';
+
+/* ---------------- flagship: Steven E. Hall, founding author ----------------
+   Seeded at boot from these constants (never from member state), so the
+   flagship profile + his full Payhip catalog survive a genesis reseed.
+   The photo is Steven's own profile reference (verified JPEG bytes,
+   150x150) embedded here because the house ships as a single text file.
+   Catalog rule: ONLY books whose Payhip product URL is on record in the
+   house's own logs are listed — 90 of the 207 products counted on the
+   store on 2026-11-28; the rest have no verified title-to-link pairing
+   on record and are never guessed. */
+const FLAGSHIP_SLUG = 'steven-e-hall';
+const FLAGSHIP_NAME = 'Steven E. Hall';
+const FLAGSHIP_BIO = 'Steven E. Hall is the founding author of THE MINT and the writer behind the Daily Dread horror audiobooks, the Velvet After Midnight and Starlight Diner musical serials, and the wider Hallsenterprise catalog. He writes and publishes from Lawton, PA. Every book on this shelf is his, sold through his own Payhip store — checkout happens on Payhip, and Payhip settles to his PayPal.';
+const FLAGSHIP_PHOTO_B64 = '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';
+const FLAGSHIP_CATALOG = [{"code":"9uToG","title":"Barefoot on the Boards","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/9uToG","coverFolder":"erotic-2026-10-24"},{"code":"idLKq","title":"Barefoot on the Dashboard","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/idLKq","coverFolder":"erotic-2026-10-28"},{"code":"fikop","title":"Cold Feet","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/fikop","coverFolder":"erotic-batch-3"},{"code":"k2Rsf","title":"Cut Down and Carried In","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/k2Rsf","coverFolder":"erotic-2026-11-10"},{"code":"3J6gE","title":"Every Fourth Pass","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/3J6gE","coverFolder":"erotic-2026-10-23"},{"code":"jhwPO","title":"Her Feet on the Fader","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/jhwPO","coverFolder":"erotic-2026-10-26"},{"code":"GIvnA","title":"Laid Up for Winter","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/GIvnA","coverFolder":"erotic-2026-11-05"},{"code":"pZQ8C","title":"Line Six","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/pZQ8C","coverFolder":"erotic-2026-11-16"},{"code":"SO1Ju","title":"Low Water, Full Hands","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/SO1Ju","coverFolder":"erotic-2026-11-03"},{"code":"4jak3","title":"Nine Covers","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/4jak3","coverFolder":"erotic-2026-11-04"},{"code":"OrIx1","title":"Nine Names in Chalk","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/OrIx1","coverFolder":"erotic-2026-11-27"},{"code":"dh6Fs","title":"Notes Above the Snowline","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/dh6Fs","coverFolder":"erotic-2026-10-18"},{"code":"Ujhp4","title":"Nothing Written","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/Ujhp4","coverFolder":"erotic-2026-11-15"},{"code":"e2tHQ","title":"Room for One More","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/e2tHQ","coverFolder":"erotic-2026-11-14"},{"code":"DLh3f","title":"Salt Under Her Nails","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/DLh3f","coverFolder":"erotic-2026-11-11"},{"code":"AX5s8","title":"Salt on Her Ankles","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/AX5s8","coverFolder":"erotic-batch-1"},{"code":"aHgjC","title":"Say It Twice","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/aHgjC","coverFolder":"erotic-2026-11-23"},{"code":"FGguY","title":"Slack Water","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/FGguY","coverFolder":"erotic-2026-11-19"},{"code":"FzDW6","title":"The Crush Season","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/FzDW6","coverFolder":"erotic-2026-10-22"},{"code":"P7rCZ","title":"The Empty Hold","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/P7rCZ","coverFolder":"erotic-2026-11-13"},{"code":"aDznT","title":"The Gilded Step","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/aDznT","coverFolder":"erotic-2026-10-13"},{"code":"Tq7iW","title":"The Glasshouse Hour","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/Tq7iW","coverFolder":"erotic-2026-10-20"},{"code":"Y3aB7","title":"The Last Row to Nashville","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/Y3aB7","coverFolder":"erotic-2026-10-27"},{"code":"hwgqJ","title":"The Last Tanda","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/hwgqJ","coverFolder":"erotic-batch-2"},{"code":"85Uho","title":"The Opposite Berth","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/85Uho","coverFolder":"erotic-2026-10-21"},{"code":"k0gAQ","title":"The Seventh Rain","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/k0gAQ","coverFolder":"erotic-2026-10-17"},{"code":"lMOve","title":"The Silver Anklet","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/lMOve","coverFolder":"erotic-2026-10-15"},{"code":"MNS6I","title":"The Sustain Pedal","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/MNS6I","coverFolder":"erotic-2026-10-16"},{"code":"uSahw","title":"The Third Cure","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/uSahw","coverFolder":"erotic-2026-11-17"},{"code":"L1MRY","title":"Twenty Feet Up","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/L1MRY","coverFolder":"erotic-2026-10-13b"},{"code":"ky8fo","title":"What Leaves the Harbour","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/ky8fo","coverFolder":"erotic-2026-11-12"},{"code":"YjpyL","title":"What She Carries Back","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/YjpyL","coverFolder":"erotic-2026-11-21"},{"code":"gajGR","title":"What the Ink Holds","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/gajGR","coverFolder":"erotic-2026-11-25"},{"code":"vn7Ey","title":"When the Shop Strikes Thirteen","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/vn7Ey","coverFolder":"erotic-2026-10-31"},{"code":"aPBpb","title":"Where the Stone Stays Warm","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/aPBpb","coverFolder":"erotic-2026-10-19"},{"code":"DntoX","title":"Where the Toro Warms","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/DntoX","coverFolder":"erotic-2026-11-01"},{"code":"Zemwx","title":"You Take Your Shoes Off at Midnight","genre":"Erotic audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/Zemwx","coverFolder":"erotic-2026-10-25"},{"code":"0fFv8","title":"After The Tone","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/0fFv8","coverFolder":null},{"code":"5vaxV","title":"All Souls Accounted For","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/5vaxV","coverFolder":null},{"code":"vQOxk","title":"Made Possible By","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/vQOxk","coverFolder":null},{"code":"o8OK1","title":"Second Helpings \u2014 Thanksgiving Edition \u2014 Complete Bundle (Parts 1 & 2)","genre":"Horror audiobook","priceCents":999,"payhipUrl":"https://payhip.com/b/o8OK1","coverFolder":null},{"code":"edZs0","title":"Second Helpings \u2014 Thanksgiving Edition, Part 1","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/edZs0","coverFolder":null},{"code":"k612G","title":"Second Helpings \u2014 Thanksgiving Edition, Part 2","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/k612G","coverFolder":null},{"code":"tNCcr","title":"The Bell She Did Not Ring","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/tNCcr","coverFolder":"horror-2026-10-16"},{"code":"Bj01l","title":"The Call She Connected Last","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/Bj01l","coverFolder":"horror-2026-11-24"},{"code":"FqLd6","title":"The Coast That Would Not Close","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/FqLd6","coverFolder":"horror-2026-10-15"},{"code":"6MOl2","title":"The Cue She Would Not Perform","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/6MOl2","coverFolder":null},{"code":"r3m4G","title":"The Dead Band","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/r3m4G","coverFolder":"horror-2026-10-12"},{"code":"vb5Zn","title":"The Echo She Answered Wrong","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/vb5Zn","coverFolder":null},{"code":"QvEzy","title":"The Gloss She Left In Pencil","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/QvEzy","coverFolder":null},{"code":"CxMH8","title":"The Goodnight She Let Stand","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/CxMH8","coverFolder":null},{"code":"2atKG","title":"The Hollow Hour","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/2atKG","coverFolder":"horror-2026-10-13"},{"code":"29lpR","title":"The Last Face She Carved \u2014 Halloween Edition \u2014 Complete Bundle (Parts 1 & 2)","genre":"Horror audiobook","priceCents":999,"payhipUrl":"https://payhip.com/b/29lpR","coverFolder":null},{"code":"XY9ZT","title":"The Last Face She Carved \u2014 Halloween Edition, Part 1","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/XY9ZT","coverFolder":null},{"code":"NKcHz","title":"The Last Face She Carved \u2014 Halloween Edition, Part 2","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/NKcHz","coverFolder":null},{"code":"gz0AC","title":"The Last Station on the Chain","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/gz0AC","coverFolder":null},{"code":"rER3d","title":"The Last Thirty Seconds","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/rER3d","coverFolder":null},{"code":"Gmrcn","title":"The Lens She Sent Back","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/Gmrcn","coverFolder":null},{"code":"EOfQK","title":"The Method She Taught Wrong","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/EOfQK","coverFolder":null},{"code":"0zijN","title":"The Names We Burned","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/0zijN","coverFolder":"horror-2026-10-17"},{"code":"nNoVk","title":"The Note Nobody Sang","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/nNoVk","coverFolder":null},{"code":"W96Xq","title":"The Quiet Between Stations","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/W96Xq","coverFolder":"horror1"},{"code":"vxMK3","title":"The Record She Kept Word For Word","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/vxMK3","coverFolder":"horror-2026-11-22"},{"code":"WeQEF","title":"The Record Will Show","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/WeQEF","coverFolder":null},{"code":"MXDT9","title":"The Retraction She Would Not Sign","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/MXDT9","coverFolder":null},{"code":"PBER9","title":"The Second Time She Said She Was Sorry","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/PBER9","coverFolder":null},{"code":"gMS6p","title":"The Singing Dark","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/gMS6p","coverFolder":"horror-2026-10-10"},{"code":"TXwxW","title":"The Sounding","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/TXwxW","coverFolder":"horror-2026-10-14"},{"code":"HzohD","title":"The Step She Would Not Match","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/HzohD","coverFolder":null},{"code":"Zp1og","title":"The Take She Matched Perfectly","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/Zp1og","coverFolder":"horror-2026-11-20"},{"code":"9CuUK","title":"The Test at Noon","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/9CuUK","coverFolder":null},{"code":"eZ8Sg","title":"The Transcription She Let Stand","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/eZ8Sg","coverFolder":null},{"code":"glJKG","title":"The Voice She Sent To The Wrong Room","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/glJKG","coverFolder":"horror-2026-11-26"},{"code":"JCTqN","title":"The Weather She Kept","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/JCTqN","coverFolder":null},{"code":"cglVI","title":"The Word She Cut Every Night","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/cglVI","coverFolder":"horror-2026-11-28"},{"code":"fz4iq","title":"What Love Lets In","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/fz4iq","coverFolder":"horror-2026-10-11"},{"code":"6OFKI","title":"What She Left Untranslated","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/6OFKI","coverFolder":null},{"code":"Hkp8I","title":"What The Walls Heard","genre":"Horror audiobook","priceCents":500,"payhipUrl":"https://payhip.com/b/Hkp8I","coverFolder":"horror-2026-10-08"},{"code":"jJD91","title":"Starlight Diner: Season 1, Episode 1 \u2014 \u201cStarlight Diner\u201d","genre":"Starlight Diner \u2014 The Musical","priceCents":500,"payhipUrl":"https://payhip.com/b/jJD91","coverFolder":null},{"code":"mePLN","title":"Starlight Diner: Season 1, Episode 2 \u2014 \u201cBorrowed Car\u201d","genre":"Starlight Diner \u2014 The Musical","priceCents":500,"payhipUrl":"https://payhip.com/b/mePLN","coverFolder":null},{"code":"G2pDH","title":"Starlight Diner: Season 1, Episode 3 \u2014 \u201cScreen Door\u201d","genre":"Starlight Diner \u2014 The Musical","priceCents":500,"payhipUrl":"https://payhip.com/b/G2pDH","coverFolder":null},{"code":"kCmsz","title":"Starlight Diner: Season 1, Episode 4 \u2014 \u201cSinging to an Empty Room\u201d","genre":"Starlight Diner \u2014 The Musical","priceCents":500,"payhipUrl":"https://payhip.com/b/kCmsz","coverFolder":null},{"code":"NtSXY","title":"Starlight Diner: Season 1, Episode 5 \u2014 \u201cDance Contest\u201d","genre":"Starlight Diner \u2014 The Musical","priceCents":500,"payhipUrl":"https://payhip.com/b/NtSXY","coverFolder":null},{"code":"mNwqJ","title":"Starlight Diner: Season 1, Episode 6 \u2014 \u201cLast Night of Summer\u201d","genre":"Starlight Diner \u2014 The Musical","priceCents":500,"payhipUrl":"https://payhip.com/b/mNwqJ","coverFolder":null},{"code":"35det","title":"Velvet After Midnight: Season 1, Episode 1 \u2014 \u201cVelvet After Midnight\u201d","genre":"Velvet After Midnight \u2014 The Musical (18+)","priceCents":500,"payhipUrl":"https://payhip.com/b/35det","coverFolder":null},{"code":"DLsZz","title":"Velvet After Midnight: Season 1, Episode 2 \u2014 \u201cRequest Line\u201d","genre":"Velvet After Midnight \u2014 The Musical (18+)","priceCents":500,"payhipUrl":"https://payhip.com/b/DLsZz","coverFolder":null},{"code":"5m98r","title":"Velvet After Midnight: Season 1, Episode 3 \u2014 \u201cTaste of Honey\u201d","genre":"Velvet After Midnight \u2014 The Musical (18+)","priceCents":500,"payhipUrl":"https://payhip.com/b/5m98r","coverFolder":null},{"code":"f7Omy","title":"Velvet After Midnight: Season 1, Episode 4 \u2014 \u201cRed Dress, Slow Song\u201d","genre":"Velvet After Midnight \u2014 The Musical (18+)","priceCents":500,"payhipUrl":"https://payhip.com/b/f7Omy","coverFolder":null},{"code":"uDfTA","title":"Velvet After Midnight: Season 1, Episode 5 \u2014 \u201cCome Closer (If I Say)\u201d","genre":"Velvet After Midnight \u2014 The Musical (18+)","priceCents":500,"payhipUrl":"https://payhip.com/b/uDfTA","coverFolder":null},{"code":"9PClD","title":"Velvet After Midnight: Season 1, Episode 6 \u2014 \u201cTwo Glasses, One Candle\u201d","genre":"Velvet After Midnight \u2014 The Musical (18+)","priceCents":500,"payhipUrl":"https://payhip.com/b/9PClD","coverFolder":null}];
 
 /* ---------------- state ---------------- */
 function defaultConfig() {
@@ -108,7 +123,8 @@ function createMember(name, email, role) {
     id: newId('m'), name: String(name || '').trim(), email: String(email || '').trim().toLowerCase(),
     keyId: sha(value).slice(0, 10), keyHash: sha(value), role: role || 'member',
     status: role === 'owner' ? 'OWNER' : 'MEMBER', createdAt: Date.now(),
-    credits: 0, membership: { status: state.config.testMode ? 'test' : 'none', grantedMonth: '' }
+    credits: 0, membership: { status: state.config.testMode ? 'test' : 'none', grantedMonth: '' },
+    slug: '', bio: '', photoB64: ''
   };
   state.members.push(m);
   return { member: m, keyValue: value };
@@ -266,11 +282,18 @@ button:disabled{opacity:.5}
 .loop b{color:var(--copper2);display:block;font-size:1.05rem}
 footer{border-top:1px solid var(--line);color:var(--dim);margin-top:30px}
 audio{width:100%}
+.avatar{width:120px;height:120px;border-radius:50%;object-fit:cover;border:3px solid var(--copper);background:var(--panel2)}
+.avatar-lg{width:170px;height:170px}
+.monogram{width:120px;height:120px;border-radius:50%;border:3px solid var(--copper);background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:2.6rem;color:var(--copper2);font-family:Georgia,serif}
+.phead{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.catcover{aspect-ratio:1;border-radius:10px;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14px;background:linear-gradient(150deg,#2b2019,#171310)}
+.catcover b{color:var(--copper2);font-family:Georgia,serif;font-size:1.02rem;line-height:1.3}
+.catcover span{color:var(--dim);font-size:.78rem;margin-top:8px}
 `;
 function layout(title, member, body) {
   const nav = member
-    ? `<a href="/store">The Store</a><a href="/make">The Maker</a><a href="/profile">My Library</a><a href="/verify">Verify a Mint</a>${member.role === 'owner' ? '<a href="/master">Command Deck</a>' : ''}<a href="#" onclick="fetch('/api/signout',{method:'POST'}).then(()=>location.href='/')">Sign out (${esc(member.name)})</a>`
-    : `<a href="/store">The Store</a><a href="/verify">Verify a Mint</a><a href="/#signin">Sign in</a><a href="/#join">Join</a>`;
+    ? `<a href="/store">The Store</a><a href="/creators">Creators</a><a href="/make">The Maker</a><a href="/profile">My Library</a><a href="/verify">Verify a Mint</a>${member.role === 'owner' ? '<a href="/master">Command Deck</a>' : ''}<a href="#" onclick="fetch('/api/signout',{method:'POST'}).then(()=>location.href='/')">Sign out (${esc(member.name)})</a>`
+    : `<a href="/store">The Store</a><a href="/creators">Creators</a><a href="/verify">Verify a Mint</a><a href="/#signin">Sign in</a><a href="/#join">Join</a>`;
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} — THE MINT</title><style>${CSS}</style></head><body>
 <header class="top"><div class="wrap"><a class="brand" href="/">THE MINT</a><nav>${nav}</nav></div></header>
@@ -283,6 +306,7 @@ function counts() {
     members: state.members.filter(m => m.role !== 'owner').length,
     books: state.books.length,
     listings: state.listings.filter(l => l.status === 'approved').length,
+    catalog: FLAGSHIP_CATALOG.length,
     sales: state.counters.salesCompleted
   };
 }
@@ -308,6 +332,9 @@ function frontDoor(member) {
 <div class="card"><h2>One of one, provably</h2>
 <p>When a book is delivered, the house takes the fingerprint (SHA-256) of its MP3 and strikes a <b>mint record</b> on its own hash-chained ledger — the same receipt-chain pattern that guards the other Hallsenterprise houses. Title, creator, fingerprint, edition <b>1 of 1</b>, and every change of owner after, each sealed into the chain. Anyone can check any book, any time, at <a href="/verify">Verify a Mint</a>. No outside blockchain, no gas fees, no wallet — the house's own chain, recomputed end to end.</p>
 <p class="small">The house ledger today: ${c.books} book(s) minted · ${c.members} member(s) · ${c.listings} book(s) on the Community Shelf · ${c.sales} sale(s) completed.</p></div>
+<div class="card"><h2>The flagship store — Steven E. Hall</h2>
+<p>The foundry's founding author keeps his own storefront here: <b>${FLAGSHIP_CATALOG.length} of his audiobooks</b> — Daily Dread horror, the Velvet After Midnight and Starlight Diner musicals, and more — each one buying through his own Payhip store (checkout on Payhip; Payhip settles to his PayPal).</p>
+<p><a href="/creator/${FLAGSHIP_SLUG}"><b>Visit Steven E. Hall's profile &amp; store →</b></a></p></div>
 <div class="card" id="join"><h2>Join the foundry</h2>
 <form onsubmit="return joinUp(this)"><label>Your name</label><input name="name" required maxlength="80">
 <label>Email</label><input name="email" type="email" required maxlength="120">
@@ -451,12 +478,81 @@ ${myListings.length ? `<div class="card"><table><tr><th>Book</th><th>Price</th><
 ${myEarnings.length ? `<div class="card"><table><tr><th>When</th><th>What</th><th>Amount</th></tr>${myEarnings.map(e => `<tr><td>${when(e.at)}</td><td>Creator's share — sale of a book you made</td><td>${money(e.cents)}</td></tr>`).join('')}</table></div>` : '<div class="card"><p>No sales yet. When a book you made sells, your half of what landed is struck here, on the chain.</p></div>'}
 <h2>Your credit trail — from the chain</h2>
 ${creditTrail.length ? `<div class="card"><table><tr><th>When</th><th>Movement</th><th>Credits</th><th>Balance after</th></tr>${creditTrail.map(r => `<tr><td>${when(r.at)}</td><td>${esc(r.kind.replace('credits-', ''))}${r.data.reason ? ' — ' + esc(r.data.reason) : ''}</td><td>${r.kind === 'credits-spent' ? '-' : '+'}${r.data.credits}</td><td>${r.data.balance}</td></tr>`).join('')}</table></div>` : '<div class="card"><p>No credit movements yet.</p></div>'}
+<div class="card"><h2>Your public creator profile</h2>
+<p class="small">Your storefront stands at <a href="/creator/${esc(ensureSlug(member))}">/creator/${esc(ensureSlug(member))}</a> — your picture, your author description, and the books you offer. Member books sell only at THE MINT, never through Payhip.</p>
+<form onsubmit="return saveProfile(this)"><label>Author description (shown on your public profile)</label><textarea name="bio" rows="4" maxlength="1200">${esc(member.bio || '')}</textarea>
+<label>Profile picture (optional — a small square image works best)</label><input type="file" id="pfPhoto" accept="image/*">
+<p><button class="ghost">Save profile</button></p><p class="small" id="pfMsg"></p></form></div>
 <div class="card"><h2>Account</h2><form onsubmit="return setPw(this)"><label>Change password</label><input name="password" type="password" minlength="8" required><p><button class="ghost">Set new password</button></p><p class="small" id="pwMsg2"></p></form>
 <p class="small">Your member key (ID ${esc(member.keyId)}) remains your recovery way in — the key itself was shown once, at joining.</p></div>
 <script>
 async function setPw(f){const pw=f.password.value;const r=await fetch('/api/password/set',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});const j=await r.json().catch(()=>({}));alert(j.ok?'Password set.':(j.error||'Could not set password.'));if(j.ok)location.reload();return false}
+async function saveProfile(f){const m=document.getElementById('pfMsg');let photoB64='';const inp=document.getElementById('pfPhoto');
+ if(inp.files&&inp.files[0]){if(inp.files[0].size>180000){m.innerHTML='<span class="err">That picture is too large — keep it under 180 KB.</span>';return false}
+ photoB64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(inp.files[0])})}
+ const r=await fetch('/api/profile/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bio:f.bio.value,photoB64})});const j=await r.json().catch(()=>({}));
+ m.innerHTML=j.ok?'<span class="ok">Profile saved — see it at <a href="'+j.url+'">'+j.url+'</a></span>':'<span class="err">'+(j.error||'Could not save.')+'</span>';return false}
 async function listBook(f,bookId){const m=document.getElementById('lb-'+bookId);const cents=Math.round(parseFloat(f.price.value)*100);const r=await fetch('/api/list',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bookId,priceCents:cents})});const j=await r.json().catch(()=>({}));m.innerHTML=j.ok?'<span class="ok">'+j.message+'</span>':'<span class="err">'+(j.error||'Listing failed.')+'</span>';if(j.ok)setTimeout(()=>location.reload(),1800);return false}
 </script>`);
+}
+
+/* ---------------- creator profiles & stores ---------------- */
+function slugify(name) {
+  return String(name || 'creator').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48) || 'creator';
+}
+function ensureSlug(m) {
+  if (m.slug) return m.slug;
+  let base = m.role === 'owner' ? FLAGSHIP_SLUG : slugify(m.name);
+  let slug = base, i = 2;
+  while (state.members.some(x => x.id !== m.id && x.slug === slug)) slug = base + '-' + (i++);
+  m.slug = slug;
+  return slug;
+}
+function memberBySlug(slug) { return state.members.find(m => m.slug === slug); }
+function photoImg(m, cls) {
+  if (m.role === 'owner') return `<img class="avatar ${cls || ''}" src="/photo/${m.id}" alt="Photo of ${esc(m.name)}">`;
+  if (m.photoB64) return `<img class="avatar ${cls || ''}" src="/photo/${m.id}" alt="Photo of ${esc(m.name)}">`;
+  return `<div class="monogram" aria-label="Monogram for ${esc(m.name)}">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</div>`;
+}
+function catalogCard(c) {
+  return `<div class="book"><div class="catcover"><b>${esc(c.title)}</b><span>${esc(c.genre)}<br>by Steven E. Hall</span></div>
+<p><b>${esc(c.title)}</b><br><span class="small">${esc(c.genre)}</span></p>
+<p><span class="badge green">${money(c.priceCents)}</span></p>
+<p><a class="btn" href="${esc(c.payhipUrl)}" target="_blank" rel="noopener"><button type="button">Buy on Payhip</button></a></p>
+<p class="small">Checkout on Payhip — Payhip settles to the author's PayPal.</p></div>`;
+}
+function creatorPage(member, c) {
+  const isOwner = c.role === 'owner';
+  const bio = isOwner ? FLAGSHIP_BIO : (c.bio || '');
+  const minted = state.books.filter(b => b.creatorId === c.id);
+  const myListings = state.listings.filter(l => l.sellerId === c.id && l.status === 'approved');
+  const listedBooks = myListings.map(l => { const b = state.books.find(x => x.id === l.bookId); return b ? bookCard(b, l) : ''; }).join('');
+  let store = '';
+  if (isOwner) {
+    const genres = [...new Set(FLAGSHIP_CATALOG.map(x => x.genre))];
+    store = genres.map(g => `<h3>${esc(g)}</h3><div class="grid">${FLAGSHIP_CATALOG.filter(x => x.genre === g).map(catalogCard).join('')}</div>`).join('')
+      + (listedBooks ? `<h3>Also minted at THE MINT</h3><div class="grid">${listedBooks}</div>` : '');
+  } else if (listedBooks) {
+    store = `<div class="grid">${listedBooks}</div>`;
+  } else {
+    store = '<div class="card"><p>This creator has no books on the shelf yet. Books they mint at THE MINT and offer for sale will stand here.</p></div>';
+  }
+  return layout(c.name + ' — Creator', member, `<div class="card"><div class="phead"><div>${photoImg(c, 'avatar-lg')}</div>
+<div><h1 style="margin:0">${esc(c.name)}</h1>
+<p>${isOwner ? '<span class="badge green">FOUNDING AUTHOR</span> <span class="badge">FLAGSHIP STORE</span>' : '<span class="badge">CREATOR</span>'} <span class="small">Member since ${when(c.createdAt).slice(0, 10)}</span></p>
+${bio ? `<p style="max-width:640px">${esc(bio)}</p>` : '<p class="small">This creator has not written an author description yet.</p>'}
+</div></div></div>
+<h2>${isOwner ? 'The flagship store' : esc(c.name) + "'s store"}</h2>
+${isOwner ? `<p class="small">Every book below is Steven E. Hall's own work, sold through his own Payhip store — the Buy button takes you to that book's Payhip page, where checkout happens and Payhip settles to his PayPal. <b>${FLAGSHIP_CATALOG.length} books</b> stand on this shelf: every title in his catalog whose Payhip page is on record. Member and community books are never sold through Payhip — they sell only here at THE MINT.</p>` : `<p class="small">Books minted at THE MINT and offered by their creator. Member books sell only here at THE MINT — never through Payhip.</p>`}
+${store}
+${minted.length && !isOwner ? `<h2>Minted by ${esc(c.name)}</h2><div class="grid">${minted.map(b => bookCard(b, null)).join('')}</div>` : ''}`);
+}
+function creatorsIndex(member) {
+  const creators = state.members.slice().sort((a, b) => (a.role === 'owner' ? -1 : b.role === 'owner' ? 1 : a.createdAt - b.createdAt));
+  return layout('Creators', member, `<h1>Creators</h1>
+<p>Every creator at THE MINT keeps a public profile and a store. The flagship store belongs to the founding author.</p>
+<div class="grid">${creators.map(c => `<div class="book"><a href="/creator/${esc(ensureSlug(c))}">${photoImg(c, '')}</a>
+<p><a href="/creator/${esc(ensureSlug(c))}"><b>${esc(c.name)}</b></a>${c.role === 'owner' ? ' <span class="badge green">FOUNDING AUTHOR</span>' : ''}<br><span class="small">${c.role === 'owner' ? FLAGSHIP_CATALOG.length + ' books on the flagship shelf' : state.books.filter(b => b.creatorId === c.id).length + ' book(s) minted'}</span></p></div>`).join('')}</div>`);
 }
 function masterSigninPage() {
   return layout('Command Deck', null, `<h1>Command Deck</h1><p>This deck belongs to the house's owner. Sign in with the owner member key.</p>
@@ -505,9 +601,11 @@ ${doneSales.length ? `<h3>Completed sales &amp; splits</h3><table><tr><th>When</
 ${state.members.map(m => `<tr><td>${esc(m.name)}</td><td>${esc(m.email)}</td><td>${esc(m.role)}</td><td>${esc(m.membership.status)}</td><td>${m.credits}</td><td class="mono">${esc(m.keyId)}</td><td>${m.role !== 'owner' ? `<input id="gr-${m.id}" type="number" value="5" style="max-width:70px"> <button class="ghost" onclick="grant('${m.id}')">Grant</button>` : ''}</td></tr>`).join('')}</table></div>
 <div class="card"><h2>The Mint roll — every book struck (${state.books.length})</h2>
 ${state.books.length ? `<table><tr><th>Title</th><th>Fingerprint</th><th>Creator</th><th>Keeper</th><th>Minted</th></tr>${state.books.map(b => `<tr><td><a href="/book/${b.id}">${esc(b.title)}</a></td><td class="mono">${esc(b.fingerprint.slice(0, 20))}…</td><td>${memberName(b.creatorId)}</td><td>${memberName(b.ownerId)}</td><td>${when(b.mintedAt)}</td></tr>`).join('')}</table>` : '<p>No books minted yet. The first delivery from the queue strikes the first mint.</p>'}</div>
-<div class="card"><h2>Payhip Bridge</h2>
-<p class="small">For any minted book, the bridge builds a <b>listing pack</b>: the MP3 named exactly after the book (house file law — ID3 title + creator already in the file), the cover, and a description carrying the book's exact running time, ready to upload into Steven's Payhip store — whose payouts already settle to his PayPal. Community books credit their creator in the pack. <b>What the bridge does not do:</b> Payhip has no product API, so the listing itself — uploading the pack and pressing Publish — stays a browser step for a human hand. The bridge never pretends otherwise.</p>
-${state.books.length ? `<table><tr><th>Book</th><th>Pack</th></tr>${state.books.map(b => `<tr><td>${esc(b.title)}</td><td><button class="ghost" onclick="makePack('${b.id}')">Generate listing pack</button> <span class="small" id="pk-${b.id}">${fs.existsSync(path.join(PACKS_DIR, b.id)) ? 'pack ready — see files below' : ''}</span><br>${fs.existsSync(path.join(PACKS_DIR, b.id)) ? fs.readdirSync(path.join(PACKS_DIR, b.id)).map(f => `<a href="/api/master/packfile/${b.id}/${encodeURIComponent(f)}">${esc(f)}</a>`).join(' · ') : ''}</td></tr>`).join('')}</table>` : '<p>No books to pack yet.</p>'}</div>
+<div class="card"><h2>Flagship profile &amp; store</h2>
+<p class="small">Steven E. Hall — founding author — <a href="/creator/${FLAGSHIP_SLUG}">/creator/${FLAGSHIP_SLUG}</a> · photo: embedded profile reference (verified JPEG) · catalog seed: <b>${FLAGSHIP_CATALOG.length} books</b> with verified Payhip links (of 207 store products counted 2026-11-28 — the rest have no verified title-to-link pairing on record and are never guessed). The seed is boot-pinned: it returns whole after any genesis reseed.</p></div>
+<div class="card"><h2>Payhip Bridge — Steven's catalog only</h2>
+<p class="small"><b>Steven's fence (2026-11-29): member and community books NEVER flow into Payhip, in any form.</b> Member books sell only at THE MINT, through the held-sale flow above. This bridge serves <b>only Steven's own catalog</b> — the flagship books that already live on his Payhip store (whose payouts settle to his PayPal). For a flagship book it builds a small pack (description with the book's Payhip page + pack.json) for record-keeping and relisting checks. <b>What the bridge does not do:</b> Payhip has no product API, so listing itself stays a browser step for a human hand. The bridge never pretends otherwise — and it will refuse any member book it is handed.</p>
+<table><tr><th>Flagship book</th><th>Payhip page</th><th>Pack</th></tr>${FLAGSHIP_CATALOG.map(c => `<tr><td>${esc(c.title)}</td><td><a href="${esc(c.payhipUrl)}" target="_blank" rel="noopener">${esc(c.payhipUrl)}</a></td><td><button class="ghost" onclick="makeCatalogPack('${c.code}')">Generate pack</button> <span class="small" id="cpk-${c.code}"></span></td></tr>`).join('')}</table></div>
 <div class="card"><h2>Outbox — mail the house owes (${unsent.length} unsent)</h2>
 <p class="small">House mail (SMTP) is not configured for THE MINT, so delivery notices queue here as <b>UNSENT</b> — visible, with their download links, never reported as sent. When mail is wired, this queue drains for real.</p>
 ${unsent.length ? `<table><tr><th>When</th><th>To</th><th>Subject</th><th>Status</th></tr>${unsent.map(e => `<tr><td>${when(e.at)}</td><td>${esc(e.to)}</td><td>${esc(e.subject)}</td><td><span class="badge red">UNSENT</span></td></tr>`).join('')}</table>` : '<p>The outbox is empty.</p>'}</div>
@@ -528,6 +626,7 @@ async function listingAct(act,id){const j=await jpost('/api/master/listing/'+act
 async function saleConfirm(id){const v=parseFloat(document.getElementById('land-'+id).value);const j=await jpost('/api/master/sale/confirm',{saleId:id,landedCents:Math.round(v*100)});if(j.ok)location.reload();else alert(j.error||'Failed.')}
 async function saleCancel(id){const j=await jpost('/api/master/sale/cancel',{saleId:id});if(j.ok)location.reload();else alert(j.error||'Failed.')}
 async function grant(mid){const v=parseInt(document.getElementById('gr-'+mid).value||'0',10);const j=await jpost('/api/master/grant',{memberId:mid,credits:v,reason:'deck-grant'});if(j.ok)location.reload();else alert(j.error||'Failed.')}
+async function makeCatalogPack(code){const j=await jpost('/api/master/catalog-pack',{code});document.getElementById('cpk-'+code).textContent=j.ok?('pack ready: '+(j.files||[]).join(', ')):(j.error||'Failed.')}
 async function makePack(id){const j=await jpost('/api/master/pack',{bookId:id});document.getElementById('pk-'+id).textContent=j.ok?('pack ready: '+(j.files||[]).join(', ')):(j.error||'Failed.');if(j.ok)setTimeout(()=>location.reload(),1200)}
 function readFileB64(input){return new Promise((res,rej)=>{if(!input.files||!input.files[0])return res(null);const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(input.files[0])})}
 async function deliver(id){const m=document.getElementById('dm-'+id);m.textContent='Reading the file…';
@@ -569,6 +668,20 @@ const server = http.createServer(async (req, res) => {
     /* ----- public pages ----- */
     if (p === '/' && req.method === 'GET') return send(res, 200, 'text/html', frontDoor(sessionMember(req)));
     if (p === '/store' && req.method === 'GET') return send(res, 200, 'text/html', storePage(sessionMember(req)));
+    if (p === '/creators' && req.method === 'GET') return send(res, 200, 'text/html', creatorsIndex(sessionMember(req)));
+    if (p.startsWith('/creator/') && req.method === 'GET') {
+      const c = memberBySlug(decodeURIComponent(p.slice('/creator/'.length)));
+      if (!c) return send(res, 404, 'text/html', layout('Not found', sessionMember(req), '<h1>404</h1><p>That creator is not in this house.</p>'));
+      return send(res, 200, 'text/html', creatorPage(sessionMember(req), c));
+    }
+    if (p.startsWith('/photo/') && req.method === 'GET') {
+      const c = state.members.find(x => x.id === p.slice('/photo/'.length));
+      const b64 = c ? (c.role === 'owner' ? FLAGSHIP_PHOTO_B64 : c.photoB64) : '';
+      if (!b64) return sendJson(res, 404, { ok: false });
+      const buf = Buffer.from(b64, 'base64');
+      res.writeHead(200, { 'Content-Type': buf[0] === 0x89 ? 'image/png' : 'image/jpeg', 'Cache-Control': 'public, max-age=3600', 'Content-Length': buf.length });
+      return res.end(buf);
+    }
     if (p === '/verify' && req.method === 'GET') return send(res, 200, 'text/html', verifyPage(sessionMember(req), u.searchParams.get('fp') || ''));
     if (p.startsWith('/book/') && req.method === 'GET') {
       const b = state.books.find(x => x.id === p.slice('/book/'.length));
@@ -714,6 +827,18 @@ const server = http.createServer(async (req, res) => {
       receipt('commission-queued', { order: order.id, member: m.id, title: brief.workingTitle, tier: brief.lengthTier });
       saveNow();
       return sendJson(res, 200, { ok: true, message: 'Your commission is in the production queue — ' + cost + ' credits spent, ' + m.credits + ' in hand. Watch its status on your profile; the book lands in your library the moment it is delivered and minted.' });
+    }
+    /* ----- creator profile update ----- */
+    if (p === '/api/profile/update' && req.method === 'POST') {
+      const m = sessionMember(req);
+      if (!m) return sendJson(res, 401, { ok: false, error: 'Sign in first.' });
+      const bd = await readJson(req, 400000);
+      if (bd.bio != null) m.bio = String(bd.bio).slice(0, 1200);
+      if (bd.photoB64) { if (String(bd.photoB64).length > 260000) return sendJson(res, 400, { ok: false, error: 'That picture is too large.' }); m.photoB64 = String(bd.photoB64); }
+      ensureSlug(m);
+      receipt('profile-updated', { member: m.id, slug: m.slug });
+      saveNow();
+      return sendJson(res, 200, { ok: true, url: '/creator/' + m.slug });
     }
     /* ----- listings & buying ----- */
     if (p === '/api/list' && req.method === 'POST') {
@@ -877,6 +1002,27 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, receipt: r.seq });
     }
     if (p === '/api/master/pack' && req.method === 'POST') {
+      /* STEVEN'S FENCE (2026-11-29): member/community content never flows
+         into Payhip in any form. Minted member books sell ONLY at THE MINT.
+         The bridge serves Steven's own flagship catalog — see
+         /api/master/catalog-pack. This endpoint refuses every minted book. */
+      return sendJson(res, 403, { ok: false, error: "Steven's fence: member books never go to Payhip. They sell only at THE MINT. The Payhip Bridge serves Steven's own catalog only." });
+    }
+    if (p === '/api/master/catalog-pack' && req.method === 'POST') {
+      if (!ownerOnly()) return sendJson(res, 403, { ok: false });
+      const bd = await readJson(req);
+      const c = FLAGSHIP_CATALOG.find(x => x.code === bd.code);
+      if (!c) return sendJson(res, 400, { ok: false, error: 'No such flagship book.' });
+      const dir = path.join(PACKS_DIR, 'catalog-' + c.code);
+      fs.mkdirSync(dir, { recursive: true });
+      const desc = c.title + '\nby Steven E. Hall\n\n' + c.genre + ' — from the flagship store at THE MINT, the audiobook foundry by Hallsenterprise.\n\nBuy on Payhip: ' + c.payhipUrl + ' (' + money(c.priceCents) + ') — checkout on Payhip; Payhip settles to the author\'s PayPal.\n';
+      fs.writeFileSync(path.join(dir, 'description.txt'), desc);
+      fs.writeFileSync(path.join(dir, 'pack.json'), JSON.stringify({ title: c.title, creator: 'Steven E. Hall', genre: c.genre, priceCents: c.priceCents, payhipUrl: c.payhipUrl, coverFolder: c.coverFolder, note: "Steven's own catalog only. Payhip has no product API; any listing step is a manual browser step." }, null, 2));
+      receipt('payhip-pack-made', { catalog: c.code, files: ['description.txt', 'pack.json'] });
+      saveNow();
+      return sendJson(res, 200, { ok: true, files: ['description.txt', 'pack.json'] });
+    }
+    if (false && p === '/api/master/pack-legacy' && req.method === 'POST') {
       if (!ownerOnly()) return sendJson(res, 403, { ok: false });
       const bd = await readJson(req);
       const b = state.books.find(x => x.id === bd.bookId);
@@ -944,6 +1090,14 @@ function bootSeed() {
     existingOwner.keyHash = sha(envKey);
     existingOwner.keyId = sha(envKey).slice(0, 10);
   }
+  if (existingOwner) {
+    let touched = false;
+    if (existingOwner.name !== FLAGSHIP_NAME) { existingOwner.name = FLAGSHIP_NAME; touched = true; }
+    if (existingOwner.slug !== FLAGSHIP_SLUG) { existingOwner.slug = FLAGSHIP_SLUG; touched = true; }
+    if (!existingOwner.bio) { existingOwner.bio = FLAGSHIP_BIO; touched = true; }
+    if (touched) saveNow();
+  }
+  for (const m of state.members) ensureSlug(m);
   if (state.seededAt) { saveNow(); return; }
   let owner = existingOwner;
   if (!owner) {
@@ -958,7 +1112,9 @@ function bootSeed() {
     }
     receipt('member-born', { member: owner.id, keyId: owner.keyId, role: 'owner' });
   }
+  owner.name = FLAGSHIP_NAME; owner.slug = FLAGSHIP_SLUG; owner.bio = FLAGSHIP_BIO;
   receipt('house-seeded', { owner: owner.keyId, note: 'THE MINT opened. Settings at house defaults; membership in test mode until Steven sets the price and PayPal is live.' });
+  receipt('flagship-seeded', { slug: FLAGSHIP_SLUG, name: FLAGSHIP_NAME, catalog: FLAGSHIP_CATALOG.length, note: "Steven E. Hall's flagship profile + catalog seed — boot-pinned, returns whole after any genesis reseed. Catalog lists only books whose Payhip URL is on record." });
   state.seededAt = Date.now();
   saveNow();
 }
