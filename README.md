@@ -29,6 +29,29 @@ fence: member books are INDIVIDUAL Payhip products only — never inside
 any Payhip subscription/membership/pass (those carry Steven's catalog
 only).
 
+PHASE 7 (build 2026.11.29.7): EVERY COPY SHOWS ITS ORIGINAL — PLUS
+ONE BUTTON LANGUAGE AND EVERY KIND OF STORY. Steven's order: wherever
+a copy is, the minted original is listed beside it. 67 of the 74
+standing catalog books had a real master MP3 on this machine; each was
+hashed (SHA-256) and minted as a 1-of-1 ORIGINAL on the house chain,
+owner Steven E. Hall, from a pinned boot seed (ORIGINALS_SEED) so the
+registry restores whole after every reseed. The 7 with no single
+master file (the five Lady's Feet volumes, the two Complete Bundles)
+carry no fingerprint and honestly read "Original not yet minted."
+Every catalog page carries a THE ORIGINAL panel (fingerprint, edition,
+owner, status, Verify link); member book pages carry the same panel,
+and a buyable original states "YOU ARE BUYING THE ORIGINAL" with
+fingerprint + keeper + history before purchase; Payhip buy areas say
+plainly "This is a copy." Payhip Bridge packs now include a standard
+THE ORIGINAL block (fingerprint + verify URL) — packs only; no live
+Payhip product was edited. Buttons: ONE system house-wide (copper
+gradient primary, ghost secondary, danger for destructive deck
+actions, hover lift, active press, visible focus rings, 44px targets,
+52px wizard nav). And "Every kind of story": a browse-by-kind gallery
+(shelf kinds with true live counts + the Maker's 11 made-to-order
+kinds, preselecting at /make?genre=) on every book page, the door,
+and the flagship store.
+
 PHASE 6 (build 2026.11.29.6): THE MAKER, BEAUTIFULLY PLACED — AND
 SIMPLE. Steven's design law: "easy and simple enough a kid can use it,
 but it makes beautiful things." The Maker is now the heart of the

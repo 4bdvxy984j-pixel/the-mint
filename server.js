@@ -15,8 +15,8 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 
-const BUILD = '2026.11.29.6';
-const RELEASE = 'THE MINT — Phase 6: The Maker, Beautifully Placed (74 books standing)';
+const BUILD = '2026.11.29.7';
+const RELEASE = 'THE MINT — Phase 7: Every Copy Shows Its Original (74 books standing · 67 originals minted)';
 const PORT = process.env.PORT || 3216;
 const ROOT = __dirname;
 const RUNTIME = process.env.MINT_RUNTIME_DIR || path.join(ROOT, 'data', 'runtime');
@@ -59,6 +59,104 @@ const FLAGSHIP_CATALOG_SEED = [{"code": "9uToG","audit": {"verdict": "UNVERIFIAB
    could not obtain a fresh crawl for them, and a failed check is not
    a death verdict. Full table: BUILD-RECORD-2026-11-29.md. */
 const FLAGSHIP_CATALOG = FLAGSHIP_CATALOG_SEED.filter(c => !c.audit || (c.audit.verdict !== "DEAD" && c.audit.verdict !== "MISMATCH"));
+
+/* ---------------- Phase 7: THE ORIGINALS ----------------
+   Every standing catalog book whose REAL master MP3 was found on this
+   machine (production folders under your_files + the horror goal's own
+   production tree — the same hunt Phase 3 ran for covers) was hashed
+   with SHA-256 on 2026-11-29 and its fingerprint recorded here. The
+   seed below carries each original's fingerprint, measured runtime and
+   byte size, keyed by catalog code; bootSeed strikes the originals
+   onto the house registry (state.originals) from this seed, so a fresh
+   genesis reseed restores the originals' registry WHOLE — the same
+   pinned-seed discipline as the flagship catalog itself. HONESTY
+   FENCE: a book with no single master file on this machine (the five
+   Lady's Feet volumes and the two Complete Bundles — assemblies whose
+   parts exist but which were never rendered as one file) is NOT in
+   this seed, gets no fingerprint, and its page reads "Original not yet
+   minted." Nothing is invented. */
+const ORIGINAL_MINTED_AT = '2026-11-29T07:25:00.000Z';
+const ORIGINALS_SEED = [
+  { c: "9uToG", f: "49035e5b3f8b6b0195f51fd252261a1c2ee282da331903a7bd69e4d629190eef", s: 1860, b: 29761613 },
+  { c: "k2Rsf", f: "3355404470e290d4dfd59e85402f03460ff63814bad477caedfabb802d91061a", s: 1770, b: 28320522 },
+  { c: "3J6gE", f: "a4b31208b8028940e4cc426c76706b1525de07af6dde19034a7398519290b4a0", s: 1800, b: 28802765 },
+  { c: "GIvnA", f: "f26b9ec878336ed486e556c3234a2bc4f8fe88f5a27df030f3621745b882266b", s: 1890, b: 30241613 },
+  { c: "pZQ8C", f: "64c82d5655947420bb1c94e64e9fa19c00451d24ff5391788b5253d3140d9b25", s: 1830, b: 29280891 },
+  { c: "SO1Ju", f: "cac06737a69519d8688e0107dd7b4a980a94b1007bc96a4b1ef66ab82be53470", s: 1830, b: 29281613 },
+  { c: "4jak3", f: "668b97665b7f44bbcde7adaa7a6b7d4cccfb7cbaf4c934940ac1d9b6e07a900c", s: 1830, b: 29282381 },
+  { c: "OrIx1", f: "e3be8262aab4495ed9978d2d070714ad815e8095efb8316d320979e1a8f30d73", s: 1830, b: 29281286 },
+  { c: "Ujhp4", f: "8201c343ab0702a3a4913ac2135d2b7167862d81565c2092bad9a31160f51da6", s: 1830, b: 29280898 },
+  { c: "e2tHQ", f: "62081f64bcdc2876fdab0d37e5750e8d6418966e528a23f9b89bb68e4dfe8558", s: 1830, b: 29280900 },
+  { c: "DLh3f", f: "3d41764d71c3f0f280199d7e22ab29c3bac3a25628844c1c2db1a4504ecc401c", s: 1710, b: 27359367 },
+  { c: "AX5s8", f: "6c8fdd3637ca5f63bee91f3255e08fd35b095c2c524ed2a41686a63671dcdcb1", s: 1911, b: 30580685 },
+  { c: "aHgjC", f: "8026d19c543b8c2b3ca50cbecc072883ec779dbc79f599695b0bed177ddb758e", s: 1830, b: 29282431 },
+  { c: "FGguY", f: "a9b3fe590019486ba0854b2e96f6ebde69852ce828370fd0d7eaa3058b0adad1", s: 1830, b: 29282046 },
+  { c: "P7rCZ", f: "1bfda76c666a0e039df49ca758d61b472f9d70698e6690077adb7ed6df2a7ef4", s: 1830, b: 29280513 },
+  { c: "aDznT", f: "0349259c886859b2624003071faf013d4c90bb650ea30a87d347150dfde04f7e", s: 1691, b: 16913837 },
+  { c: "Tq7iW", f: "dc16dbde368fd9962af5a142b6c343cf0be0756bf4823dfca5ab865f044c20f5", s: 1853, b: 29651405 },
+  { c: "Y3aB7", f: "c183956997b194e154fdaa9875ce3f49d37ff85a7367610c8617aae0b9751fae", s: 1830, b: 29280845 },
+  { c: "hwgqJ", f: "778321c4d8d89bba3e70fadd42c0b6c9587d73406dc98639ce3c00b73548a84a", s: 1727, b: 27626342 },
+  { c: "85Uho", f: "e638a5cfe53924be356e6234150db9264d0a0c1a61e0ace03c9c282cbb7fe1fa", s: 1883, b: 30134477 },
+  { c: "uSahw", f: "04306aee769f94835db79819b4b25738197436b92cbed48c0a2aeefb40a88d19", s: 1830, b: 29281665 },
+  { c: "ky8fo", f: "4b4f2f7e855877b03351a92fc73f1dc23302072dc23067e09e3b7537580f9ca0", s: 1770, b: 28319370 },
+  { c: "YjpyL", f: "606ca6c0eca1bbb79fbe28e6b9e47e95d5951fa1975a512bbaba79999f975a29", s: 1830, b: 29280904 },
+  { c: "gajGR", f: "56eae64d3a7499006ed3ecfb82b4e10fc63c1fee31bf28d223c20011515f458d", s: 1830, b: 29281669 },
+  { c: "Zemwx", f: "18a2e85cda58d7327a6df7f380bbbca8070b5d374487cd9737737087269a1b11", s: 1768, b: 28294733 },
+  { c: "0fFv8", f: "db7018225ec658057b93a636c935e8d9dd56ebc4646da82b2a99ad20aa054493", s: 3468, b: 41622381 },
+  { c: "5vaxV", f: "a2432ba48a3f08114a49dea1e0c42034fa593979e70e54419f16dc19f82b3b00", s: 3753, b: 30023469 },
+  { c: "edZs0", f: "730e02ba677e23650b6d470935ca24d59b6352722f947f66c7d897ffdbe54ed3", s: 2004, b: 16033699 },
+  { c: "k612G", f: "91eab1289603cd3025236ff9e03ebffd2418f079bc3ae32422dba1091f31c7ed", s: 1953, b: 15627811 },
+  { c: "tNCcr", f: "cdc8ba7133155a762f190cd9059db29cc8f3ca27277351904a4e9a19ebd178c5", s: 3655, b: 29237613 },
+  { c: "Bj01l", f: "950a638cb81b6359f4d02ea8040a0049936a589883dee99eef561353c0d5259e", s: 3714, b: 59417604 },
+  { c: "FqLd6", f: "97f2f604de700e6727d433383234d3903a7536f2b767c4716530919f10287bb8", s: 3489, b: 27915117 },
+  { c: "6MOl2", f: "1ee39bbd1702b380c1a78c3e44fda3a5263194a76ba64b7a4ea77176a8971625", s: 3866, b: 61855144 },
+  { c: "r3m4G", f: "943ffda64519cdf6f8b6c0e91ba7014d97faf4f6673f42165c4b8c4339a86a17", s: 3403, b: 27226981 },
+  { c: "vb5Zn", f: "e2a34ceb42054036b72bca31fa2c29bd4dadb58117727651b0200832d0da9479", s: 3659, b: 58544905 },
+  { c: "QvEzy", f: "b669b892c7f30f03e9597b7ddd26a5cd4c52c880155f67570e7dc48f73006a3d", s: 3755, b: 60085922 },
+  { c: "CxMH8", f: "867477fa76ce7e873bc2e432ee6b1dd749a69e6a425b2c72d0d30d6749b872ed", s: 3470, b: 55515537 },
+  { c: "XY9ZT", f: "679ec0493b2baabf31d49ac3b0c5ae3a0777afe34b1f4d65c7f0c4a21ef5e09b", s: 1878, b: 15021541 },
+  { c: "NKcHz", f: "32bc627fda286d1226f18432bbed7fe936a73499063e4f29c8843146f08d57c5", s: 1952, b: 15613869 },
+  { c: "gz0AC", f: "5e9437caaa39e4d0fc48d356da7d4cf25a4726910f0bdf4ca1a3c3b337c10ce7", s: 3661, b: 43938009 },
+  { c: "rER3d", f: "16d34c3784a6a6d31c839f0f9b1e85b7ed8cb319a5e7b1ff84ed59870088891a", s: 3666, b: 29326893 },
+  { c: "EOfQK", f: "b5880077dfff2976bb26a2f5e066b4f88626e682ff05564bbe638e8fa6692715", s: 3371, b: 53929382 },
+  { c: "nNoVk", f: "e64118d2e19eb1ca4f29ffb5370553a8cca416d196be5c7e52bb9087e5347ff7", s: 3751, b: 60020397 },
+  { c: "vxMK3", f: "abd46b7ea91bf4a7074ac3fe634b0c93f3087c00278948fef3f31c8da0e6a510", s: 3659, b: 58550763 },
+  { c: "MXDT9", f: "931035041346a1a5ef92b5d4ae0ca26baca50f8f7932330c176e16d744ffa41e", s: 3567, b: 57076621 },
+  { c: "HzohD", f: "dfe96c52976ae2a9b01d6f6b60b32c8a2bf5159eb5ea5ba79bd08a2f1f6d5506", s: 3472, b: 55551901 },
+  { c: "Zp1og", f: "11af5e02c08d7056861d17f54bde55a8a1684ea0956cf786b7c4699cb0420a76", s: 3588, b: 57412657 },
+  { c: "9CuUK", f: "898ba9777c2211ec06b6b45bff2887569cdb0d1e834a89e24c009bbb3c43f75f", s: 3456, b: 27651309 },
+  { c: "eZ8Sg", f: "104f7176e8732b715e239e68093d0487bc135a74500e10f71feea8dc8af1c455", s: 3609, b: 57743264 },
+  { c: "glJKG", f: "f0fa53f1119e652ebb420b57b226d5c434947033028e4ac129a6a433b674a49d", s: 3664, b: 58629342 },
+  { c: "JCTqN", f: "f1a90ec8e4f0fc80c6b56c1be7dda1ec853108f52906a6bd469fd410f9f214ba", s: 3748, b: 29984685 },
+  { c: "cglVI", f: "2585671e8063d89bd7cb8f5b9b670c8e7b12338f949b8eab7eb8560e892180c6", s: 3704, b: 59265050 },
+  { c: "jJD91", f: "06d28708161d235b53cae5f2ec97d455402445eb5ab5ca0b621491947b36f94b", s: 2614, b: 62737908 },
+  { c: "mePLN", f: "caf602c0252be650692be7cc239138b9bfe6c1fea96b96b95b8cd5ee09dc9dcc", s: 2682, b: 64369779 },
+  { c: "G2pDH", f: "e96fb0e9ba5e5c494a1c7aa1d9615bd50c5e6bb20bbc7250fb4323bdea5116c9", s: 2682, b: 64369778 },
+  { c: "kCmsz", f: "ffc46c837426ba9d6c81fbe3ff0db3854ebe8025b1b6a9e3589e51fb4dec2703", s: 2682, b: 64369791 },
+  { c: "NtSXY", f: "e48ec67a42d9f968e929de488b9a8820a13edc146ec6bed12c55b0ca2c342048", s: 2682, b: 64369780 },
+  { c: "mNwqJ", f: "6c2b33a2560cd53244f44c25b7cf75d87fb804473f3b1d1770a37146a02eb9f6", s: 2682, b: 64369787 },
+  { c: "35det", f: "247a79952954a13bdfa0b400e75285e54d303f9b9eb247504523778e9390e496", s: 2682, b: 64369842 },
+  { c: "DLsZz", f: "922d52a9c2db11525253329dd9dc6fd004391571550fcbbc94c264cba0f2a199", s: 2682, b: 64369779 },
+  { c: "5m98r", f: "25a1a32d0aa802933ce53e869ff87fed6c05357866c32e2e3a06a653c2df7979", s: 2682, b: 64369781 },
+  { c: "f7Omy", f: "0db2125a9fcac25773c69bc0fddfea3c6d3e040c895c2906f47a26a7a372ea79", s: 2682, b: 64369787 },
+  { c: "uDfTA", f: "111260addc9ee5c8010a98721bffc44622e78ff882d8ef394ad2b7fb259c9557", s: 2682, b: 64369789 },
+  { c: "9PClD", f: "ce755c0cf12ef8510451552226fa8fba15acd5cd341cfa9f3af414954de023b4", s: 2682, b: 64369790 },
+  { c: "c6hSZ", f: "1f25493d154a97b3d935bf533934d36ae81e479c0b76dac4dbc4ce810bdd399c", s: 1830, b: 29281229 },
+  { c: "gEnNT", f: "f04c033d58a07fac052f6d3ec00f7cbbb7fa5c68977950ef2e6fd2f47eaf20cc", s: 1710, b: 27361702 },
+  { c: "xfqUv", f: "7924ae2cb4601c1772ae45191057e0a30779a57fb2d660013bf88ee88b8cc95b", s: 1770, b: 28319395 }
+];
+function buildOriginals() {
+  return ORIGINALS_SEED.map(o => {
+    const e = FLAGSHIP_CATALOG_SEED.find(x => x.code === o.c);
+    return { id: 'orig-' + o.c, code: o.c, title: e ? e.title : o.c, fingerprint: o.f, runtimeSec: o.s, bytes: o.b, edition: '1 of 1 — THE ORIGINAL', ownerName: FLAGSHIP_NAME, mintedAt: ORIGINAL_MINTED_AT, history: [{ at: ORIGINAL_MINTED_AT, event: 'Minted as the original', holder: FLAGSHIP_NAME }] };
+  });
+}
+function originalFor(code) { return (state.originals || []).find(o => o.code === code) || null; }
+function originalByFp(q) { return (state.originals || []).find(o => o.fingerprint === q || o.id === q) || null; }
+function shortFp(fp) { return fp ? fp.slice(0, 16) + '…' + fp.slice(-8) : ''; }
+function originalBlockText(fp) {
+  return '\n\nTHE ORIGINAL\nThe one-of-one original of this book is minted at The Mint — the audiobook foundry by Hallsenterprise.\nMint fingerprint (SHA-256): ' + fp + '\nVerify the original any time: https://the-mint.onrender.com/verify?fp=' + fp;
+}
 
 
 /* ---------------- catalog organization (Phase 4) ----------------
@@ -228,7 +326,7 @@ function catalogSections(books) {
   return CATALOG_SECTIONS.map(s => {
     const inSec = books.filter(c => catMeta(c)[0] === s.key).sort(sectionOrder);
     if (!inSec.length) return '';
-    return `<h3 class="shelfhead" data-section="${s.key}" data-count="${inSec.length}"><span class="secname">${esc(s.name)}</span><span class="shelfcount">${inSec.length} book${inSec.length === 1 ? '' : 's'}</span></h3><div class="shelf">${inSec.map(catalogCard).join('')}</div>`;
+    return `<h3 class="shelfhead" id="sec-${s.key}" data-section="${s.key}" data-count="${inSec.length}"><span class="secname">${esc(s.name)}</span><span class="shelfcount">${inSec.length} book${inSec.length === 1 ? '' : 's'}</span></h3><div class="shelf">${inSec.map(catalogCard).join('')}</div>`;
   }).join('');
 }
 function catalogShelf(books) { return catalogSections(books); }
@@ -294,6 +392,7 @@ function freshState() {
     sessions: [],       // {tokenHash,memberId,createdAt,expiresAt}
     orders: [],         // production queue {id,memberId,at,status,brief,creditCost,bookId,refusal}
     books: [],          // minted books {id,title,creatorId,description,genre,runtimeSec,runtimeSource,file,coverFile,fingerprint,deliveryToken,mintedAt,mintReceipt,ownerId,edition}
+    originals: [],      // Phase 7: the catalog originals registry {id,code,title,fingerprint,runtimeSec,bytes,edition,ownerName,mintedAt,history} — rebuilt from ORIGINALS_SEED at boot
     listings: [],       // {id,bookId,sellerId,priceCents,status,at,decidedAt}
     sales: [],          // {id,listingId,bookId,buyerId,sellerId,priceCents,status,at,landedCents,creatorCents,houseCents,completedAt}
     earnings: [],       // {id,memberId,at,cents,kind,saleId,bookId}
@@ -635,6 +734,31 @@ nav a.makerlink:hover{color:#171310;filter:brightness(1.08)}
 .reviewcard td:last-child{text-align:right}
 .made-title{font-size:1.9rem;color:var(--copper2);margin:.05em 0 .3em;line-height:1.25}
 .wmsg{min-height:1.2em}
+/* ---- Phase 7: ONE button language, house-wide ---- */
+button,.btn{border-radius:10px;padding:12px 22px;font-weight:bold;letter-spacing:.02em;min-height:44px;box-shadow:0 4px 14px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22);transition:transform .12s ease,box-shadow .12s ease,filter .12s ease}
+button:hover,.btn:hover{filter:brightness(1.08);transform:translateY(-1px);box-shadow:0 7px 18px rgba(0,0,0,.42),0 0 0 1px rgba(240,178,105,.35),inset 0 1px 0 rgba(255,255,255,.22)}
+button:active,.btn:active{transform:translateY(1px);box-shadow:0 2px 6px rgba(0,0,0,.4)}
+button:focus-visible,.btn:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--copper2);outline-offset:2px}
+button.ghost,.btn.ghost{background:transparent;color:var(--copper2);border:1.5px solid var(--copper);box-shadow:none}
+button.ghost:hover,.btn.ghost:hover{background:rgba(208,138,62,.13);box-shadow:0 4px 12px rgba(0,0,0,.3)}
+button.danger,.btn.danger{background:linear-gradient(180deg,#eda184,var(--red));color:#2a1005;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+button:disabled,.btn.disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none;filter:none}
+.bigcta{min-height:52px}
+.wnav button{min-height:52px;padding:14px 34px;font-size:1.08rem}
+.pickcard{box-shadow:none}
+.starter{min-height:40px}
+/* ---- Phase 7: THE ORIGINAL panel ---- */
+.original{border:1.5px solid var(--copper);border-radius:14px;padding:18px 20px;margin:18px 0;background:linear-gradient(165deg,#2e2115,#1d1611);box-shadow:0 10px 26px rgba(0,0,0,.4),inset 0 0 0 1px rgba(240,178,105,.15)}
+.original h3{margin:0 0 6px;color:var(--copper2);letter-spacing:.14em;font-size:1.02rem;font-weight:normal}
+.original table{margin:6px 0}
+.original td:first-child{color:var(--dim);white-space:nowrap;width:170px}
+/* ---- Phase 7: every kind of story ---- */
+.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:12px;margin:8px 0 4px}
+a.typecard{display:flex;flex-direction:column;gap:3px;background:linear-gradient(165deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:12px;padding:14px;text-decoration:none;color:var(--ink);transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
+a.typecard:hover{transform:translateY(-3px);border-color:var(--copper);box-shadow:0 10px 24px rgba(0,0,0,.45)}
+a.typecard b{font-weight:normal;font-size:1rem;line-height:1.3}
+.typeglyph{width:42px;height:42px;border-radius:50%;border:1.5px solid var(--copper);color:var(--copper2);display:flex;align-items:center;justify-content:center;font-size:1.2rem;background:#171310;margin-bottom:6px;font-family:Georgia,serif}
+@media (max-width:760px){.types{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}}
 `;
 function layout(title, member, body) {
   const nav = member
@@ -654,6 +778,7 @@ function counts() {
     books: state.books.length,
     listings: state.listings.filter(l => l.status === 'approved').length,
     catalog: FLAGSHIP_CATALOG.length,
+    originals: (state.originals || []).length,
     sales: state.counters.salesCompleted
   };
 }
@@ -688,6 +813,7 @@ function frontDoor(member) {
 <p class="small">Every book on this wall is Steven E. Hall's own work, sold through his own Payhip store — tap a cover to open the book's page, read all about it, and buy it there. The Mint's own minted one-of-one books live on the <a href="/store">Community Shelf</a>.</p>
 ${searchMenu('', '', '')}
 ${catalogShelf(FLAGSHIP_CATALOG)}
+${typesGallery('')}
 <h2>How the foundry works</h2>
 <div class="loop">
   <div><b>1 · Subscribe</b>Join the house and hold a membership.</div>
@@ -765,7 +891,7 @@ function bookPage(member, b) {
   if (listing) {
     if (member && member.id === b.ownerId) buyBlock = '<p><span class="badge green">This book is yours — and it is listed on the shelf.</span></p>';
     else if (heldSale) buyBlock = '<p><span class="badge">SALE PENDING</span> <span class="small">A keeper has claimed this book; the house is confirming the payment before it changes hands.</span></p>';
-    else buyBlock = `<p><b>${money(listing.priceCents)}</b></p><p><button onclick="buyBook('${listing.id}')">Claim this book</button></p>
+    else buyBlock = `<div class="original" style="margin:0 0 12px"><h3>YOU ARE BUYING THE ORIGINAL</h3><p style="margin:.2em 0"><b>You are buying the ORIGINAL — the only minted copy of this book.</b> There is no other. Its fingerprint is <span class="mono">${shortFp(b.fingerprint)}</span> and it is kept today by ${esc(owner ? owner.name : '')} — its whole history stands on the chain below. When the house confirms your payment, this very book moves to your library and the move is written on the ledger.</p></div><p><b>${money(listing.priceCents)}</b></p><p><button onclick="buyBook('${listing.id}')">Claim this book</button></p>
 <p class="small">How buying works in this house: claiming records your order. Payment is arranged through PayPal with the house (${state.config.paypalEmail ? esc(state.config.paypalEmail) : 'address shown by the house at claim time'}); the moment the house confirms the payment landed, the book — the only copy — moves to your library on the ledger, and the creator's ${state.config.splitPercent}% is struck into their earnings. This page never takes card details and never pretends a payment happened before it did.</p><p class="small" id="buyMsg"></p>`;
   }
   return layout(b.title, member, `<h1>${esc(b.title)}</h1>
@@ -781,6 +907,7 @@ function bookPage(member, b) {
 <tr><td>Fingerprint (SHA-256)</td><td class="mono">${esc(b.fingerprint)}</td></tr>
 </table>${buyBlock}
 <p><a href="/verify?fp=${esc(b.fingerprint)}">Verify this mint on the house ledger →</a></p></div></div>
+${memberOriginalPanel(b, listing)}
 <div class="card"><h2>Ownership history — from the chain</h2><table>${hist || '<tr><td>No records.</td></tr>'}</table></div>
 <script>async function buyBook(id){const m=document.getElementById('buyMsg');const r=await fetch('/api/buy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({listingId:id})});const j=await r.json().catch(()=>({}));
  if(!j.ok){m.innerHTML='<span class="err">'+(j.error||'Could not claim this book.')+'</span>';return} m.innerHTML='<span class="ok">'+j.message+'</span>';setTimeout(()=>location.reload(),2500)}</script>`);
@@ -788,8 +915,22 @@ function bookPage(member, b) {
 function verifyPage(member, fp) {
   let result = '';
   if (fp) {
-    const b = state.books.find(x => x.fingerprint === String(fp).trim().toLowerCase()) || state.books.find(x => x.id === String(fp).trim());
-    if (!b) result = `<div class="card"><p><span class="badge red">NOT ON THE LEDGER</span></p><p>No mint record in this house carries that fingerprint. Either the file has been altered since it was minted, or it was never struck here. That is the check working as intended.</p></div>`;
+    const q = String(fp).trim().toLowerCase();
+    const b = state.books.find(x => x.fingerprint === q) || state.books.find(x => x.id === String(fp).trim());
+    const o = !b ? originalByFp(q) : null;
+    if (o) {
+      result = `<div class="card"><p><span class="badge green">ON THE LEDGER · THE ORIGINAL</span></p>
+<h2><a href="/catalog/${o.code}">${esc(o.title)}</a></h2>
+<table><tr><td>Creator</td><td>Steven E. Hall</td></tr>
+<tr><td>Current owner</td><td>${esc(o.ownerName)}</td></tr>
+<tr><td>Edition</td><td>1 of 1 — THE ORIGINAL</td></tr>
+<tr><td>Minted</td><td>${when(new Date(o.mintedAt).getTime())}</td></tr>
+<tr><td>Running time</td><td>${mmss(o.runtimeSec)}</td></tr>
+<tr><td>Fingerprint</td><td class="mono">${esc(o.fingerprint)}</td></tr></table>
+<h3>Chain of keeping</h3><table>${o.history.map(h => `<tr><td>${when(new Date(h.at).getTime())}</td><td>${esc(h.event)}</td><td>${esc(h.holder)}</td></tr>`).join('')}</table>
+<p class="small">This is a catalog original — the fingerprint of the book's master recording, struck on the house ledger. Copies of this book are sold on Payhip; the original lives here. The full chain verifies end to end: ${verifyChain().ok ? '<span class="ok">INTACT — ' + state.receipts.length + ' receipts, no breaks.</span>' : '<span class="err">BROKEN — see the house.</span>'}</p></div>`;
+    }
+    else if (!b) result = `<div class="card"><p><span class="badge red">NOT ON THE LEDGER</span></p><p>No mint record in this house carries that fingerprint. Either the file has been altered since it was minted, or it was never struck here. That is the check working as intended.</p></div>`;
     else {
       const creator = memberById(b.creatorId); const owner = memberById(b.ownerId);
       const hist = ownerHistory(b.id).map(r => `<tr><td>${when(r.at)}</td><td>${r.kind === 'book-minted' ? 'Minted 1 of 1' : 'Ownership transferred'}</td><td class="mono">#${r.seq} · ${esc(r.hash.slice(0, 16))}…</td></tr>`).join('');
@@ -856,7 +997,7 @@ const MAKER_STARTERS = [
   'A cat who runs the night train…',
   'Two grown sisters, one old map, and a town that is on no other map…'
 ];
-function makerPage(member) {
+function makerPage(member, preGenre) {
   const cfg = state.config;
   const head = `<div class="deskhead"><p class="hero-kicker">THE COMMISSION DESK</p><h1>The Maker</h1>
 <p>Tell the foundry the book you dream of. It is written from your instructions, voiced to order, and minted <b>one of one</b> in your name — then delivered to your library, yours to keep, and yours to list in the store if you wish.</p></div>`;
@@ -877,7 +1018,8 @@ function makerPage(member) {
 <p class="small">You describe the book in five easy steps. The foundry writes and voices it to order — a real commission in a real queue: <i>Queued → In production → Delivered</i>, and the status shown is always the true one. On delivery it is minted 1 of 1 in your name — a one-of-one certificate with your name on it — and lands in your library. List it in the store if you like: on a sale you earn ${cfg.splitPercent}% of what actually lands, after fees.</p>
 <h3 style="margin-top:16px">The cost, plainly</h3>${makerCostsTable(cfg)}
 <p class="small">Members receive ${cfg.creditsPerMonth} credits a month. The cost stands here and in the steps before a single credit moves — credits are spent only when a member commissions.</p></aside></div>`);
-  const genreCards = MAKER_GENRES.map(([v, s]) => `<button type="button" class="pickcard" data-field="genre" data-value="${v}"><b>${v}</b><span>${s}</span></button>`).join('');
+  const pre = MAKER_GENRES.some(([v]) => v === preGenre) ? preGenre : '';
+  const genreCards = MAKER_GENRES.map(([v, s]) => `<button type="button" class="pickcard${v === pre ? ' on' : ''}" data-field="genre" data-value="${v}"><b>${v}</b><span>${s}</span></button>`).join('');
   const voiceCards = MAKER_VOICES.map(([v, l, s], i) => `<button type="button" class="pickcard${i === 0 ? ' on' : ''}" data-field="voices" data-value="${v}"><b>${l}</b><span>${s}</span></button>`).join('');
   const lengthCards = [['short', 'A Short Tale', 'About half an hour'], ['standard', 'A Full Story', 'About an hour'], ['long', 'A Big Adventure', 'About ninety minutes']].map(([v, l, s]) => `<button type="button" class="pickcard${v === 'standard' ? ' on' : ''}" data-field="lengthTier" data-value="${v}"><b>${l}</b><span>${s} · costs ${cfg.bookCosts[v]} credit${cfg.bookCosts[v] === 1 ? '' : 's'}</span></button>`).join('');
   const starterChips = MAKER_STARTERS.map(s => `<button type="button" class="starter" data-starter="${esc(s)}">${esc(s)}</button>`).join('');
@@ -913,8 +1055,8 @@ function makerPage(member) {
 ${fenceBox}
 <p class="costline" id="wCostLine5">This book costs ${cfg.bookCosts.standard} credit${cfg.bookCosts.standard === 1 ? '' : 's'} — you have ${member.credits}.</p>
 <p class="small">Our makers craft your book by hand — it will appear in your library when it's ready, and we'll show it here.</p>
-<p class="submitrow"><button style="padding:15px 34px;font-size:1.12rem;border-radius:10px">Make my book</button></p><p class="small mkMsg wmsg"></p></section>
-<input type="hidden" name="genre" value="">
+<p class="submitrow"><button class="bigcta">Make my book</button></p><p class="small mkMsg wmsg"></p></section>
+<input type="hidden" name="genre" value="${pre}">
 <input type="hidden" name="voices" value="Single narrator">
 <input type="hidden" name="lengthTier" value="standard">
 <input type="hidden" name="format" value="one-off">
@@ -1061,6 +1203,48 @@ function catalogCard(c) {
 <span class="bc-meta">${esc(c.genre)}${d.runtime ? ' · ' + esc(d.runtime) : ''}</span>
 <span class="price">${money(c.priceCents)}</span></a>`;
 }
+/* ---------------- Phase 7: THE ORIGINAL panel + every kind of story ---------------- */
+function originalPanel(c) {
+  const o = originalFor(c.code);
+  if (!o) return `<div class="original" id="original"><h3>THE ORIGINAL</h3>
+<p style="margin:.2em 0"><b>Original not yet minted.</b></p>
+<p class="small" style="margin:.2em 0">When this book's master recording is minted at The Mint, its one-of-one certificate — fingerprint, edition, and keeper — will stand on this page. Nothing stands here until it is real.</p></div>`;
+  return `<div class="original" id="original"><h3>THE ORIGINAL · 1 OF 1</h3>
+<p style="margin:.2em 0">The minted original of this book lives at The Mint. Every copy sold anywhere traces back to this one.</p>
+<table>
+<tr><td>Edition</td><td><span class="badge">1 OF 1 — THE ORIGINAL</span></td></tr>
+<tr><td>Current owner</td><td>${esc(o.ownerName)}</td></tr>
+<tr><td>Status</td><td>Held by the creator</td></tr>
+<tr><td>Fingerprint (SHA-256)</td><td class="mono">${esc(shortFp(o.fingerprint))}</td></tr>
+</table>
+<details><summary class="small">The full fingerprint</summary><p class="mono">${esc(o.fingerprint)}</p></details>
+<p style="margin:.7em 0 0"><a class="btn ghost" href="/verify?fp=${esc(o.fingerprint)}">Verify this original on the ledger →</a></p></div>`;
+}
+function memberOriginalPanel(b, listing) {
+  const owner = memberById(b.ownerId);
+  return `<div class="original" id="original"><h3>THE ORIGINAL · 1 OF 1</h3>
+<p style="margin:.2em 0">This book is itself a minted original — the only copy this house will ever strike of it.</p>
+<table>
+<tr><td>Edition</td><td><span class="badge">1 OF 1 — THE ORIGINAL</span></td></tr>
+<tr><td>Current keeper</td><td>${esc(owner ? owner.name : '')}</td></tr>
+<tr><td>Status</td><td>${listing ? 'On the Community Shelf — the original itself is offered for sale' : 'Held by its keeper'}</td></tr>
+<tr><td>Fingerprint (SHA-256)</td><td class="mono">${esc(shortFp(b.fingerprint))}</td></tr>
+</table>
+<details><summary class="small">The full fingerprint</summary><p class="mono">${esc(b.fingerprint)}</p></details>
+<p style="margin:.7em 0 0"><a class="btn ghost" href="/verify?fp=${esc(b.fingerprint)}">Verify this original on the ledger →</a></p></div>`;
+}
+const SHELF_GLYPHS = { horror: '☾', erotic: '♥', starlight: '★', velvet: '◆', volumes: '❦', bundles: '✦' };
+function typesGallery(base) {
+  const counts = {};
+  for (const c of FLAGSHIP_CATALOG) { const s = catMeta(c)[0]; counts[s] = (counts[s] || 0) + 1; }
+  const shelf = CATALOG_SECTIONS.map(s => `<a class="typecard" href="${base}#sec-${s.key}"><span class="typeglyph">${SHELF_GLYPHS[s.key] || '✦'}</span><b>${esc(s.name)}</b><span class="small">${counts[s.key] || 0} on the shelf</span></a>`).join('');
+  const make = MAKER_GENRES.map(([v]) => `<a class="typecard" href="/make?genre=${encodeURIComponent(v)}"><span class="typeglyph">${esc(v.slice(0, 1))}</span><b>${esc(v)}</b><span class="small">Made to order</span></a>`).join('');
+  return `<h2>Every kind of story</h2>
+<h3 class="shelfhead"><span class="secname">On the shelf</span></h3><div class="types">${shelf}</div>
+<h3 class="shelfhead"><span class="secname">Made to order</span></h3>
+<p class="small">Kinds the foundry makes to order at the Maker — tap one and the desk opens with that kind already picked. A kind with nothing on the shelf yet is an invitation to commission, never a stocked shelf.</p>
+<div class="types">${make}</div>`;
+}
 function catalogBookPage(member, c) {
   const d = catData(c.code);
   const m = catMeta(c);
@@ -1083,7 +1267,12 @@ ${d.runtime ? `<tr><td>Running time</td><td>${esc(d.runtime)}</td></tr>` : ''}
 </table>
 <p style="margin-top:16px"><a href="${esc(c.payhipUrl)}" target="_blank" rel="noopener"><button type="button">Buy on Payhip</button></a></p>
 <p class="small">Checkout on Payhip — Payhip settles to the author's PayPal. This is one of the founding author's own catalog titles, sold as an ordinary Payhip product — the Mint's own one-of-one minted books live on the <a href="/store">Community Shelf</a>.</p>
-</div></div>`);
+${originalFor(c.code)
+  ? '<p class="small"><b>This is a copy.</b> The minted original lives at The Mint — <a href="#original">see THE ORIGINAL below</a>.</p>'
+  : '<p class="small"><b>This is a copy</b>, sold on Payhip. The original of this book has not been minted yet.</p>'}
+</div></div>
+${originalPanel(c)}
+${typesGallery('/creator/' + FLAGSHIP_SLUG)}`);
 }
 function creatorPage(member, c, q) {
   const isOwner = c.role === 'owner';
@@ -1113,6 +1302,7 @@ ${bio ? `<p style="max-width:640px">${esc(bio)}</p>` : '<p class="small">This cr
 <h2>${isOwner ? 'The flagship store' : esc(c.name) + "'s store"}</h2>
 ${isOwner ? `<p class="small">Every book below is Steven E. Hall's own work, sold through his own Payhip store — the Buy button takes you to that book's Payhip page, where checkout happens and Payhip settles to his PayPal. <b>${FLAGSHIP_CATALOG.length} books</b> stand on this shelf: every title in his catalog whose Payhip page is on record. Member and community books are never sold through Payhip — they sell only here at THE MINT.</p>` : `<p class="small">Books minted at THE MINT and offered by their creator. A member book may also stand as an individual product on Payhip — never as part of any subscription, membership, or pass.</p>`}
 ${store}
+${isOwner ? typesGallery('') : ''}
 ${minted.length && !isOwner ? `<h2>Minted by ${esc(c.name)}</h2><div class="grid">${minted.filter(titleHit).map(b => bookCard(b, null)).join('')}</div>` : ''}`);
 }
 function creatorsIndex(member) {
@@ -1142,6 +1332,8 @@ function masterPage(owner) {
 <div class="card"><h2>House state &amp; the persistence truth</h2>
 <p class="small">State file: <span class="mono">${esc(STATE_FILE)}</span> · House seeded: ${state.seededAt ? when(state.seededAt) : 'not yet'} · Members: ${state.members.length} · Books minted: ${state.books.length} · Files on disk: ${fs.existsSync(FILES_DIR) ? fs.readdirSync(FILES_DIR).length : 0}</p>
 <p class="small"><b>Read this plainly:</b> on a free, diskless Render service the state file and the book files live on an ephemeral disk and a redeploy restarts the house from its seed — owner and settings return (the owner key is pinned by the MINT_OWNER_KEY environment value and reconciled every boot; settings fall back to the house defaults below), but members, books, and the chain begin again from a named genesis receipt. That is the SERUM .11 wound, documented here on day one instead of discovered later. The durable cures, when Steven orders them: a paid persistent disk, or the Postgres state path. Until then: download the audit bundle after any day with real mints in it — the bundle is the house's memory, restorable whole.</p></div>
+<div class="card"><h2>The originals registry (${(state.originals || []).length})</h2>
+<p class="small">Phase 7: every standing catalog book whose real master recording was found on this machine stands here as a minted 1-of-1 ORIGINAL, owner Steven E. Hall — fingerprints computed from the master files on 2026-11-29 and pinned in the boot seed, so the registry restores whole after every reseed. Books with no single master file (the five Lady's Feet volumes, the two Complete Bundles) carry no fingerprint and read "Original not yet minted" on their pages. Each catalog page shows its original; verify any fingerprint at <a href="/verify">Verify a Mint</a>.</p></div>
 <div class="card"><h2>Production queue (${queue.length})</h2>
 ${queue.length ? `<table><tr><th>When</th><th>Member</th><th>Brief</th><th>Cost</th><th>Status</th><th>Work it</th></tr>${queue.map(o => { const m = memberById(o.memberId); return `<tr><td>${when(o.at)}</td><td>${esc(m ? m.name : '')}<br><span class="small">${esc(m ? m.email : '')}</span></td>
 <td><b>${esc(o.brief.workingTitle)}</b> · ${esc(o.brief.genre)} · ${esc(o.brief.lengthTier)} · ${esc(o.brief.voices)} · ${esc(o.brief.format)}${o.brief.seriesName ? ' · series: ' + esc(o.brief.seriesName) : ''}<br><span class="small">Mood: ${esc(o.brief.mood || '—')}</span><br><span class="small">${esc(o.brief.notes || '')}</span></td>
@@ -1153,12 +1345,12 @@ ${queue.length ? `<table><tr><th>When</th><th>Member</th><th>Brief</th><th>Cost<
 <label>Finished MP3</label><input id="df-${o.id}" type="file" accept=".mp3,audio/mpeg">
 <label>Cover (optional, jpg/png)</label><input id="dc-${o.id}" type="file" accept="image/*">
 <p><button onclick="deliver('${o.id}')">Deliver, mint 1 of 1 &amp; send to their library</button></p><p class="small" id="dm-${o.id}"></p></details>
-<button class="ghost" onclick="orderAct('refund','${o.id}')">Refuse &amp; refund credits</button></td></tr>`; }).join('')}</table>`
+<button class="danger" onclick="orderAct('refund','${o.id}')">Refuse &amp; refund credits</button></td></tr>`; }).join('')}</table>`
 : '<p>The queue is empty. Commissions land here the moment a member spends credits.</p>'}
 ${refused.length ? `<h3>Refused at intake / refused by the deck (${refused.length})</h3><table><tr><th>When</th><th>Title</th><th>Why</th></tr>${refused.slice().reverse().map(o => `<tr><td>${when(o.at)}</td><td>${esc(o.brief.workingTitle)}</td><td>${esc(o.refusal || '')}</td></tr>`).join('')}</table>` : ''}
 </div>
 <div class="card"><h2>Listings awaiting approval (${pendingListings.length})</h2>
-${pendingListings.length ? `<table><tr><th>Book</th><th>Creator</th><th>Price</th><th>Decide</th></tr>${pendingListings.map(l => { const b = state.books.find(x => x.id === l.bookId); return `<tr><td>${b ? `<a href="/book/${b.id}">${esc(b.title)}</a>` : ''}</td><td>${memberName(l.sellerId)}</td><td>${money(l.priceCents)}</td><td><button onclick="listingAct('approve','${l.id}')">Approve to the shelf</button> <button class="ghost" onclick="listingAct('reject','${l.id}')">Reject</button></td></tr>`; }).join('')}</table>` : '<p>Nothing waiting. No book stands on the Community Shelf unapproved — ever.</p>'}</div>
+${pendingListings.length ? `<table><tr><th>Book</th><th>Creator</th><th>Price</th><th>Decide</th></tr>${pendingListings.map(l => { const b = state.books.find(x => x.id === l.bookId); return `<tr><td>${b ? `<a href="/book/${b.id}">${esc(b.title)}</a>` : ''}</td><td>${memberName(l.sellerId)}</td><td>${money(l.priceCents)}</td><td><button onclick="listingAct('approve','${l.id}')">Approve to the shelf</button> <button class="danger" onclick="listingAct('reject','${l.id}')">Reject</button></td></tr>`; }).join('')}</table>` : '<p>Nothing waiting. No book stands on the Community Shelf unapproved — ever.</p>'}</div>
 <div class="card"><h2>Held sales — payment not yet confirmed (${heldSales.length})</h2>
 <p class="small">A held sale means a keeper claimed a book and payment is being arranged through PayPal. <b>The house never completes a sale on a promise:</b> when the money has actually landed in PayPal, enter what landed (after PayPal's fee) and confirm — only then does ownership move on the chain and the creator's ${cfg.splitPercent}% get struck. If the payment never comes, cancel and the book returns to the shelf.</p>
 ${heldSales.length ? `<table><tr><th>When</th><th>Book</th><th>Buyer</th><th>Seller</th><th>Price</th><th>Confirm landing</th></tr>${heldSales.map(s => { const b = state.books.find(x => x.id === s.bookId); return `<tr><td>${when(s.at)}</td><td>${b ? esc(b.title) : ''}</td><td>${memberName(s.buyerId)}</td><td>${memberName(s.sellerId)}</td><td>${money(s.priceCents)}</td>
@@ -1226,7 +1418,7 @@ function buildMemberPack(b) {
   const files = [mp3Name];
   if (b.coverFile && fs.existsSync(path.join(FILES_DIR, b.coverFile))) { const cn = 'cover' + path.extname(b.coverFile); fs.copyFileSync(path.join(FILES_DIR, b.coverFile), path.join(dir, cn)); files.push(cn); }
   const creator = memberById(b.creatorId);
-  const desc = (b.description || '') + '\n\nRunning time: ' + mmss(b.runtimeSec) + '\nWritten by ' + (creator ? creator.name : 'a member of THE MINT') + ' — minted one of one at THE MINT, the audiobook foundry by Hallsenterprise. Mint fingerprint (SHA-256): ' + b.fingerprint + '\n\nSold as an individual product only — never part of any subscription, membership, or pass.';
+  const desc = (b.description || '') + '\n\nRunning time: ' + mmss(b.runtimeSec) + '\nWritten by ' + (creator ? creator.name : 'a member of THE MINT') + ' — minted one of one at THE MINT, the audiobook foundry by Hallsenterprise. Mint fingerprint (SHA-256): ' + b.fingerprint + '\n\nSold as an individual product only — never part of any subscription, membership, or pass.' + originalBlockText(b.fingerprint);
   fs.writeFileSync(path.join(dir, 'description.txt'), desc);
   files.push('description.txt');
   fs.writeFileSync(path.join(dir, 'pack.json'), JSON.stringify({ title: b.title, creator: creator ? creator.name : '', runtimeSec: b.runtimeSec, runtime: mmss(b.runtimeSec), fingerprint: b.fingerprint, mp3: mp3Name, splitPercent: state.config.splitPercent, note: 'INDIVIDUAL PRODUCT LISTING ONLY — never add this book to any Payhip subscription, membership, or pass (subscriptions carry Steven\'s own catalog only). Upload the MP3 + cover to Payhip as a single product, paste description.txt, set the price. Payhip has no product API, so listing is a manual browser step. When this book sells on Payhip, record the sale in the Command Deck held-sale/confirm flow so the creator\'s ' + state.config.splitPercent + '% of what landed is struck on the chain.' }, null, 2));
@@ -1314,7 +1506,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, build: BUILD, release: RELEASE, chain: { ok: chain.ok, receipts: state.receipts.length }, counts: counts(), testMode: state.config.testMode });
     }
     /* ----- member pages ----- */
-    if (p === '/make' && req.method === 'GET') return send(res, 200, 'text/html', makerPage(sessionMember(req)));
+    if (p === '/make' && req.method === 'GET') return send(res, 200, 'text/html', makerPage(sessionMember(req), u.searchParams.get('genre') || ''));
     if (p === '/profile' && req.method === 'GET') {
       const m = sessionMember(req);
       if (!m) return send(res, 302, 'text/html', '<script>location.href="/#signin"</script>');
@@ -1630,7 +1822,7 @@ const server = http.createServer(async (req, res) => {
       const files2 = [mp3Name2];
       if (bk.coverFile && fs.existsSync(path.join(FILES_DIR, bk.coverFile))) { const cn2 = 'cover' + path.extname(bk.coverFile); fs.copyFileSync(path.join(FILES_DIR, bk.coverFile), path.join(dir2, cn2)); files2.push(cn2); }
       const creator2 = memberById(bk.creatorId);
-      const desc2 = (bk.description || '') + '\n\nRunning time: ' + mmss(bk.runtimeSec) + '\nWritten by ' + (creator2 ? creator2.name : 'a member of THE MINT') + ' — minted one of one at THE MINT, the audiobook foundry by Hallsenterprise. Mint fingerprint (SHA-256): ' + bk.fingerprint + '\n\nSold as an individual product only — never part of any subscription, membership, or pass.';
+      const desc2 = (bk.description || '') + '\n\nRunning time: ' + mmss(bk.runtimeSec) + '\nWritten by ' + (creator2 ? creator2.name : 'a member of THE MINT') + ' — minted one of one at THE MINT, the audiobook foundry by Hallsenterprise. Mint fingerprint (SHA-256): ' + bk.fingerprint + '\n\nSold as an individual product only — never part of any subscription, membership, or pass.' + originalBlockText(bk.fingerprint);
       fs.writeFileSync(path.join(dir2, 'description.txt'), desc2);
       files2.push('description.txt');
       fs.writeFileSync(path.join(dir2, 'pack.json'), JSON.stringify({ title: bk.title, creator: creator2 ? creator2.name : '', runtimeSec: bk.runtimeSec, runtime: mmss(bk.runtimeSec), fingerprint: bk.fingerprint, mp3: mp3Name2, splitPercent: state.config.splitPercent, note: 'INDIVIDUAL PRODUCT LISTING ONLY — never add this book to any Payhip subscription, membership, or pass (subscriptions carry Steven\'s own catalog only). Upload the MP3 + cover to Payhip as a single product, paste description.txt, set the price. Payhip has no product API, so listing is a manual browser step. When this book sells on Payhip, record the sale in the Command Deck held-sale/confirm flow so the creator\'s ' + state.config.splitPercent + '% of what landed is struck on the chain.' }, null, 2));
@@ -1646,7 +1838,8 @@ const server = http.createServer(async (req, res) => {
       if (!c) return sendJson(res, 400, { ok: false, error: 'No such flagship book.' });
       const dir = path.join(PACKS_DIR, 'catalog-' + c.code);
       fs.mkdirSync(dir, { recursive: true });
-      const desc = c.title + '\nby Steven E. Hall\n\n' + c.genre + ' — from the flagship store at THE MINT, the audiobook foundry by Hallsenterprise.\n\nBuy on Payhip: ' + c.payhipUrl + ' (' + money(c.priceCents) + ') — checkout on Payhip; Payhip settles to the author\'s PayPal.\n';
+      const catOrig = originalFor(c.code);
+      const desc = c.title + '\nby Steven E. Hall\n\n' + c.genre + ' — from the flagship store at THE MINT, the audiobook foundry by Hallsenterprise.\n\nBuy on Payhip: ' + c.payhipUrl + ' (' + money(c.priceCents) + ') — checkout on Payhip; Payhip settles to the author\'s PayPal.\n' + (catOrig ? originalBlockText(catOrig.fingerprint) : '\n\nTHE ORIGINAL\nThe original of this book has not been minted at The Mint yet — when it is, its fingerprint and certificate will stand here and on the book\'s page at The Mint.');
       fs.writeFileSync(path.join(dir, 'description.txt'), desc);
       fs.writeFileSync(path.join(dir, 'pack.json'), JSON.stringify({ title: c.title, creator: 'Steven E. Hall', genre: c.genre, priceCents: c.priceCents, payhipUrl: c.payhipUrl, coverFolder: c.coverFolder, note: "Steven's own catalog only. Payhip has no product API; any listing step is a manual browser step." }, null, 2));
       receipt('payhip-pack-made', { catalog: c.code, files: ['description.txt', 'pack.json'] });
@@ -1729,6 +1922,10 @@ function bootSeed() {
     if (touched) saveNow();
   }
   for (const m of state.members) ensureSlug(m);
+  if (!Array.isArray(state.originals) || state.originals.length !== ORIGINALS_SEED.length) {
+    state.originals = buildOriginals();
+    if (state.seededAt) { receipt('originals-seeded', { count: state.originals.length, restored: true, note: 'The catalog originals registry restored whole from the pinned seed (Phase 7).' }); saveNow(); return; }
+  }
   if (state.seededAt) { saveNow(); return; }
   let owner = existingOwner;
   if (!owner) {
@@ -1746,6 +1943,7 @@ function bootSeed() {
   owner.name = FLAGSHIP_NAME; owner.slug = FLAGSHIP_SLUG; owner.bio = FLAGSHIP_BIO;
   receipt('house-seeded', { owner: owner.keyId, note: 'THE MINT opened. Settings at house defaults; membership in test mode until Steven sets the price and PayPal is live.' });
   receipt('flagship-seeded', { slug: FLAGSHIP_SLUG, name: FLAGSHIP_NAME, catalog: FLAGSHIP_CATALOG.length, note: "Steven E. Hall's flagship profile + catalog seed — boot-pinned, returns whole after any genesis reseed. Catalog lists only books whose Payhip URL is on record." });
+  receipt('originals-seeded', { count: state.originals.length, note: 'The catalog originals stand on the registry from genesis — every fingerprint computed from the real master recording on 2026-11-29 and pinned in the seed, so every reseed restores the registry whole (Phase 7). Books with no single master file carry no fingerprint and read Original not yet minted.' });
   state.seededAt = Date.now();
   saveNow();
 }
