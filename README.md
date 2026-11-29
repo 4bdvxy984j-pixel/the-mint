@@ -29,6 +29,22 @@ fence: member books are INDIVIDUAL Payhip products only — never inside
 any Payhip subscription/membership/pass (those carry Steven's catalog
 only).
 
+PHASE 5 (build 2026.11.29.5): THE BUY-ROUTE AUDIT. Every one of the 98
+seed routes was checked against its live Payhip page on 2026-11-29
+(fresh crawl: page resolves, title matches, price + InStock). Verdicts:
+60 LIVE-VERIFIED, 23 DEAD (404, each confirmed twice), 1 MISMATCH (the
+route's live page is a different book), 14 UNVERIFIABLE (the fetcher
+returns only its Oct 29–31 cached crawl for them; a fresh crawl could
+not be obtained — a failed check is not a death verdict, so they stay
+standing). DEAD and MISMATCH entries stand OFF the live catalog: the
+seed in server.js is now FLAGSHIP_CATALOG_SEED, each removed entry
+marked with its verdict + date, and the live catalog (74 books:
+Horror 27, Erotic 28, Starlight 6, Velvet 6, Volumes 5, Bundles 2;
+theme chips now Cosmic Horror 8, Lady's Feet 14, Food 19, the rest
+unchanged) is the seed filtered on those marks — a removed book
+returns the day a true link verifies. Full per-book table in
+BUILD-RECORD-2026-11-29.md.
+
 PHASE 4 (build 2026.11.29.4): SECTIONS, SEARCH & THE FULL SHINE. The
 public catalog (front door + flagship store) stands in six headed
 sections by type — Horror — Daily Dread (39), Erotic (40), Starlight
