@@ -16,7 +16,7 @@ const crypto = require('crypto');
 const { execFile } = require('child_process');
 
 const BUILD = '2026.11.29.5';
-const RELEASE = 'THE MINT — Phase 4: Sections, Search & the Full Shine';
+const RELEASE = 'THE MINT — Phase 5: The Buy-Route Audit (74 books standing)';
 const PORT = process.env.PORT || 3216;
 const ROOT = __dirname;
 const RUNTIME = process.env.MINT_RUNTIME_DIR || path.join(ROOT, 'data', 'runtime');
