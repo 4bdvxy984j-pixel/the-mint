@@ -29,6 +29,32 @@ fence: member books are INDIVIDUAL Payhip products only — never inside
 any Payhip subscription/membership/pass (those carry Steven's catalog
 only).
 
+PHASE 6 (build 2026.11.29.6): THE MAKER, BEAUTIFULLY PLACED — AND
+SIMPLE. Steven's design law: "easy and simple enough a kid can use it,
+but it makes beautiful things." The Maker is now the heart of the
+house: a spotlight section on the front door (above the catalog) and a
+copper pill in the nav on every page, for members and visitors alike.
+At `/make` a member is met by five easy steps of big tappable cards —
+1 What kind of story? (genre cards) · 2 What's it about? (working
+title + the big story box, with tappable starter ideas and rotating
+plain-words placeholders so nobody faces a blank page) · 3 How should
+it sound? (voices in plain names — The Warm Storyteller, Storyteller
+& Friends, The Full Company — plus the feel, in chips or your own
+words) · 4 How long? (A Short Tale / A Full Story / A Big Adventure,
+in the house's own stated lengths, mapped to the same credit tiers) ·
+5 Make my book (a recipe-card review: the cost as a sentence — "This
+book costs 3 credits — you have 10" — the honest wait as a sentence,
+the one-of-one certificate in plain words, and the house rule as one
+warm sentence). Submitting lands on a beautiful "Your book is being
+made" page with the member's title in display type and their recipe.
+The cards only fill hidden inputs of the same field names — the POST
+to /api/commission is byte-identical in shape to Phase 1, and the
+full desk form stands one tap away ("Prefer the full form?") with
+nothing lost. Visitors see the same desk beautifully (fields
+disabled) with the five steps previewed and a join invitation —
+never a bare wall. The word "blockchain" appears nowhere on the
+member surface. Proofs: 141/141.
+
 PHASE 5 (build 2026.11.29.5): THE BUY-ROUTE AUDIT. Every one of the 98
 seed routes was checked against its live Payhip page on 2026-11-29
 (fresh crawl: page resolves, title matches, price + InStock). Verdicts:

@@ -15,8 +15,8 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 
-const BUILD = '2026.11.29.5';
-const RELEASE = 'THE MINT — Phase 5: The Buy-Route Audit (74 books standing)';
+const BUILD = '2026.11.29.6';
+const RELEASE = 'THE MINT — Phase 6: The Maker, Beautifully Placed (74 books standing)';
 const PORT = process.env.PORT || 3216;
 const ROOT = __dirname;
 const RUNTIME = process.env.MINT_RUNTIME_DIR || path.join(ROOT, 'data', 'runtime');
@@ -581,17 +581,71 @@ a.bookcard{background:linear-gradient(165deg,var(--panel2),var(--panel))}
 footer .wrap p{margin:.35em 0}
 @media (max-width:760px){.searchform input[type=search]{flex:1 1 100%}.searchform select{flex:1 1 140px}.searchform button{flex:1 1 120px}.chip{padding:10px 14px}}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+/* ---- Phase 6: The Maker, beautifully placed ---- */
+nav a.makerlink{color:#171310;background:linear-gradient(180deg,var(--copper2),var(--copper));border-radius:20px;padding:3px 14px;font-weight:bold;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+nav a.makerlink:hover{color:#171310;filter:brightness(1.08)}
+.makerspot{position:relative;text-align:center;padding:36px 20px 30px;margin:14px 0;background:radial-gradient(ellipse at 50% 0%,#3a2a18 0%,#251b12 58%,#1c1510 100%);border:1px solid var(--copper);border-radius:16px;box-shadow:inset 0 0 0 1px rgba(240,178,105,.15),0 14px 34px rgba(0,0,0,.4)}
+.makerspot h2{font-size:2.1rem;margin:.1em 0 .25em;color:var(--copper2);letter-spacing:.06em}
+.makerspot .spot-sub{max-width:640px;margin:0 auto;color:var(--ink);font-size:1.06rem}
+.makersteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;max-width:880px;margin:22px auto 4px;text-align:left}
+.makersteps div{background:rgba(16,13,10,.55);border:1px solid var(--line);border-radius:10px;padding:12px}
+.makersteps b{color:var(--copper2);display:block;font-size:1.02rem;margin-bottom:2px}
+.makersteps span{color:var(--dim);font-size:.9rem}
+.bigcta{display:inline-block;margin-top:18px;padding:15px 34px;font-size:1.15rem;border-radius:10px}
+.spot-note{color:var(--dim);font-size:.88rem;max-width:620px;margin:14px auto 0}
+.deskhead{text-align:center;padding:32px 18px 24px;margin:14px 0 6px;background:radial-gradient(ellipse at 50% 0%,#332619 0%,#221a13 55%,#171310 100%);border:1px solid var(--line);border-radius:16px;box-shadow:inset 0 0 0 1px rgba(240,178,105,.14),0 14px 34px rgba(0,0,0,.4)}
+.deskhead h1{font-size:2.4rem;color:var(--copper2);letter-spacing:.1em;margin:.05em 0 .15em;text-shadow:0 3px 18px rgba(208,138,62,.35)}
+.deskhead p{max-width:640px;margin:0 auto;color:var(--ink)}
+.desk{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start;margin-top:14px}
+.deskform{background:linear-gradient(170deg,var(--panel2),var(--panel));border:1px solid var(--copper);border-radius:14px;padding:24px 26px;box-shadow:0 10px 28px rgba(0,0,0,.35);margin:0}
+.deskform label{letter-spacing:.05em;color:var(--copper2);font-size:.95rem;margin-top:18px}
+.deskform form>label:first-of-type{margin-top:0}
+.deskform input,.deskform select,.deskform textarea{padding:12px;border-radius:8px}
+.deskform textarea{line-height:1.6;min-height:170px}
+.deskform .fencebox{border:1px solid var(--line);border-left:3px solid var(--copper);border-radius:8px;padding:10px 14px;background:rgba(16,13,10,.5);margin-top:20px}
+.deskform .submitrow{margin-top:22px}
+.deskform .submitrow button{padding:14px 26px;font-size:1.06rem;border-radius:10px}
+.slip{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;position:sticky;top:14px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.slip h3{margin:0 0 8px;color:var(--copper2);letter-spacing:.06em;font-weight:normal}
+.slip td:last-child{text-align:right;white-space:nowrap}
+@media (max-width:820px){.desk{grid-template-columns:1fr}.slip{position:static}.makerspot h2{font-size:1.7rem}.deskhead h1{font-size:1.9rem}}
+/* ---- Phase 6b: the simple steps — easy enough for a kid, beautiful things out ---- */
+.wtitle{font-size:1.5rem;color:var(--copper2);margin:.1em 0 .3em;font-weight:normal}
+.wprogress{display:flex;align-items:center;gap:12px;margin:0 0 6px}
+.wprogress .wlabel{color:var(--copper2);letter-spacing:.06em;white-space:nowrap}
+.wdots{display:flex;gap:6px}
+.wdots span{width:26px;height:6px;border-radius:3px;background:var(--line)}
+.wdots span.on{background:linear-gradient(90deg,var(--copper2),var(--copper))}
+.pickgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:12px;margin:12px 0}
+.pickcard{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:16px;text-align:left;color:var(--ink);cursor:pointer;font:inherit;box-shadow:none;transition:transform .12s ease,border-color .12s ease,background .12s ease}
+.pickcard b{display:block;font-size:1.16rem;font-weight:normal;color:var(--ink);margin-bottom:2px}
+.pickcard span{color:var(--dim);font-size:.88rem}
+.pickcard:hover{border-color:var(--copper);transform:translateY(-2px)}
+.pickcard.on{background:linear-gradient(180deg,var(--copper2),var(--copper));border-color:var(--copper);color:#171310}
+.pickcard.on b{color:#171310}
+.pickcard.on span{color:#43301b}
+.wnav{display:flex;justify-content:space-between;gap:12px;margin-top:22px}
+.wnav button{padding:14px 32px;font-size:1.06rem;border-radius:10px}
+.starters{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.starter{background:transparent;border:1px dashed var(--copper);color:var(--copper2);border-radius:20px;padding:8px 14px;font-size:.92rem;cursor:pointer;box-shadow:none}
+.starter:hover{background:rgba(208,138,62,.12)}
+.moodchips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.costline{font-size:1.1rem;color:var(--copper2);margin:14px 0 0}
+.reviewcard{background:rgba(16,13,10,.5);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0}
+.reviewcard td:last-child{text-align:right}
+.made-title{font-size:1.9rem;color:var(--copper2);margin:.05em 0 .3em;line-height:1.25}
+.wmsg{min-height:1.2em}
 `;
 function layout(title, member, body) {
   const nav = member
-    ? `<a href="/store">The Store</a><a href="/creators">Creators</a><a href="/make">The Maker</a><a href="/profile">My Library</a><a href="/verify">Verify a Mint</a>${member.role === 'owner' ? '<a href="/master">Command Deck</a>' : ''}<a href="#" onclick="fetch('/api/signout',{method:'POST'}).then(()=>location.href='/')">Sign out (${esc(member.name)})</a>`
-    : `<a href="/store">The Store</a><a href="/creators">Creators</a><a href="/verify">Verify a Mint</a><a href="/#signin">Sign in</a><a href="/#join">Join</a>`;
+    ? `<a href="/store">The Store</a><a class="makerlink" href="/make">The Maker</a><a href="/creators">Creators</a><a href="/profile">My Library</a><a href="/verify">Verify a Mint</a>${member.role === 'owner' ? '<a href="/master">Command Deck</a>' : ''}<a href="#" onclick="fetch('/api/signout',{method:'POST'}).then(()=>location.href='/')">Sign out (${esc(member.name)})</a>`
+    : `<a href="/store">The Store</a><a class="makerlink" href="/make">The Maker</a><a href="/creators">Creators</a><a href="/verify">Verify a Mint</a><a href="/#signin">Sign in</a><a href="/#join">Join</a>`;
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} — THE MINT</title><style>${CSS}</style></head><body>
 <header class="top"><div class="wrap"><a class="brand" href="/">THE MINT</a><nav>${nav}</nav></div></header>
 <div class="wrap">${body}</div>
 <footer><div class="wrap"><p>THE MINT by Hallsenterprise — the audiobook foundry. Every book one of one, minted on this house's own ledger. Build ${BUILD}.</p>
-<p class="small"><a href="/#catalog">The public catalog</a> · <a href="/search">Search the catalog</a> · <a href="/creator/${FLAGSHIP_SLUG}">Steven E. Hall's store</a> · <a href="/store">Community Shelf</a> · <a href="/creators">Creators</a> · <a href="/verify">Verify a Mint</a></p></div></footer>
+<p class="small"><a href="/#catalog">The public catalog</a> · <a href="/search">Search the catalog</a> · <a href="/make">The Maker — commission a book</a> · <a href="/creator/${FLAGSHIP_SLUG}">Steven E. Hall's store</a> · <a href="/store">Community Shelf</a> · <a href="/creators">Creators</a> · <a href="/verify">Verify a Mint</a></p></div></footer>
 </body></html>`;
 }
 function counts() {
@@ -615,6 +669,16 @@ function frontDoor(member) {
 <div class="hero"><p class="hero-kicker">THE AUDIOBOOK FOUNDRY</p><h1>THE MINT</h1>
 <p class="hero-sub">Describe the book you wish existed. The foundry writes it, voices it, and mints it — one of one, yours, provably.</p>
 <p class="hero-note">Browse the founding author's whole shelf below — no sign-in needed. Tap any cover to open its book.</p></div>
+<div class="makerspot" id="maker"><p class="hero-kicker">THE HEART OF THE HOUSE</p><h2>The Maker</h2>
+<p class="spot-sub">This is why The Mint exists. You describe the audiobook you dream of — the story, the voices, the feel of it — and the foundry makes it for you: written from your instructions, voiced, and minted <b>one of one</b> in your name.</p>
+<div class="makersteps">
+<div><b>1 · Describe it</b><span>Your instructions, your characters, your ending — set down at the commission desk.</span></div>
+<div><b>2 · The foundry works</b><span>Your book is written and voiced to order by the house — a real commission in a real queue, never a button that pretends.</span></div>
+<div><b>3 · Minted 1 of 1</b><span>On delivery it is fingerprinted and struck onto the house ledger — the only one of its kind, provably yours.</span></div>
+<div><b>4 · Keep it — or list it</b><span>It lands in your library, yours to hear forever. List it in the store if you like, and earn ${cfg.splitPercent}% of what actually lands when it sells.</span></div>
+</div>
+<a class="btn bigcta" href="/make">Commission your audiobook</a>
+<p class="spot-note">${cfg.testMode ? 'Joining costs nothing today in test mode, and members\u2019 monthly credits are granted free — a commission costs ' + cfg.bookCosts.short + ' to ' + cfg.bookCosts.long + ' credits, by length, shown plainly at the desk before you spend one.' : 'Members receive ' + cfg.creditsPerMonth + ' credits a month — a commission costs ' + cfg.bookCosts.short + ' to ' + cfg.bookCosts.long + ' credits, by length, shown plainly at the desk before you spend one.'}</p></div>
 <div class="card"><div class="feature"><div>${owner ? photoImg(owner, '') : ''}</div>
 <div style="flex:1;min-width:240px"><h2 style="margin:0">Steven E. Hall — founding author</h2>
 <p class="small" style="margin:.4em 0">The writer behind the Daily Dread horror audiobooks and the Velvet After Midnight and Starlight Diner musicals. His storefront stands here with <b>${FLAGSHIP_CATALOG.length} of his audiobooks</b>, each buying through his own Payhip store.</p>
@@ -636,7 +700,7 @@ ${catalogShelf(FLAGSHIP_CATALOG)}
 <div class="card"><h2>Membership</h2>${priceLine}
 <p class="small">Book costs in credits: Short (about half an hour) — ${cfg.bookCosts.short} · Standard (about an hour) — ${cfg.bookCosts.standard} · Long (about ninety minutes) — ${cfg.bookCosts.long}. Production is worked by the house, to order — your commission joins a real queue, and its status on your profile is always the true one.</p></div>
 <div class="card"><h2>One of one, provably</h2>
-<p>When a book is delivered, the house takes the fingerprint (SHA-256) of its MP3 and strikes a <b>mint record</b> on its own hash-chained ledger — the same receipt-chain pattern that guards the other Hallsenterprise houses. Title, creator, fingerprint, edition <b>1 of 1</b>, and every change of owner after, each sealed into the chain. Anyone can check any book, any time, at <a href="/verify">Verify a Mint</a>. No outside blockchain, no gas fees, no wallet — the house's own chain, recomputed end to end.</p>
+<p>When a book is delivered, the house takes the fingerprint (SHA-256) of its MP3 and strikes a <b>mint record</b> on its own hash-chained ledger — the same receipt-chain pattern that guards the other Hallsenterprise houses. Title, creator, fingerprint, edition <b>1 of 1</b>, and every change of owner after, each sealed into the chain. Anyone can check any book, any time, at <a href="/verify">Verify a Mint</a>. No wallet, no outside fees — each book's one-of-one certificate lives on the house's own ledger, recomputed end to end, and anyone can check it.</p>
 <p class="small">The house ledger today: ${c.books} book(s) minted · ${c.members} member(s) · ${c.listings} book(s) on the Community Shelf · ${c.sales} sale(s) completed.</p></div>
 <div class="card" id="join"><h2>Join the foundry</h2>
 <form onsubmit="return joinUp(this)"><label>Your name</label><input name="name" required maxlength="80">
@@ -744,26 +808,188 @@ function verifyPage(member, fp) {
 <form method="GET" action="/verify"><label>Fingerprint (or book id)</label><input name="fp" value="${esc(fp || '')}" class="mono"><p><button>Check the ledger</button></p></form>${result}`);
 }
 
+/* Phase 6: the commission desk — one fields renderer for both views, so a
+   visitor sees the very desk a member uses (fields disabled, join offered)
+   instead of a bare sign-in wall. Fields, costs, fence, and the submit
+   script are byte-for-byte the Phase 1 mechanics; only the room changed. */
+function makerDeskFields(dis, cfg) {
+  return `<label>Working title</label><input name="workingTitle" required maxlength="120"${dis}>
+<label>Genre</label><select name="genre"${dis}>${['Horror', 'Dark Fantasy', 'Science Fiction', 'Mystery & Thriller', 'Romance', 'Literary Fiction', 'History & True Story', 'Faith & Inspiration', 'Humor', 'Adventure', 'Other'].map(g => `<option>${g}</option>`).join('')}</select>
+<label>Mood — the feel of it, in your words</label><input name="mood" maxlength="200" placeholder="e.g. cold, slow dread, a hopeful ending"${dis}>
+<label>Length</label><select name="lengthTier"${dis}><option value="short">Short — about half an hour (${cfg.bookCosts.short} credit${cfg.bookCosts.short === 1 ? '' : 's'})</option><option value="standard" selected>Standard — about an hour (${cfg.bookCosts.standard} credits)</option><option value="long">Long — about ninety minutes (${cfg.bookCosts.long} credits)</option></select>
+<label>Voices</label><select name="voices"${dis}><option>Single narrator</option><option>Narrator + character voices</option><option>Full cast</option></select>
+<label>One-off or series?</label><select name="format" onchange="document.getElementById('sn').style.display=this.value==='series'?'block':'none'"${dis}><option value="one-off">One-off book</option><option value="series">Part of a series</option></select>
+<span id="sn" style="display:none"><label>Series name</label><input name="seriesName" maxlength="120"${dis}></span>
+<label>Your instructions — the story you want, the characters, what must happen, what must not</label><textarea name="notes" rows="7" required maxlength="6000"${dis}></textarea>`;
+}
+function makerCostsTable(cfg) {
+  return `<table><tr><td>Short — about half an hour</td><td>${cfg.bookCosts.short} credit${cfg.bookCosts.short === 1 ? '' : 's'}</td></tr><tr><td>Standard — about an hour</td><td>${cfg.bookCosts.standard} credits</td></tr><tr><td>Long — about ninety minutes</td><td>${cfg.bookCosts.long} credits</td></tr></table>`;
+}
+/* Phase 6b: Steven's design law — "easy and simple enough a kid can use
+   it, but it makes beautiful things." The member's road is five friendly
+   steps of big tappable cards and plain words; the full desk form stands
+   one tap away ("Prefer the full form?") with nothing lost. Both forms
+   POST the identical fields to /api/commission — the wizard's cards only
+   fill hidden inputs of the same names. Costs, fence, and queue behavior
+   underneath are untouched. */
+const MAKER_GENRES = [
+  ['Horror', 'Chills, thrills & things in the dark'],
+  ['Dark Fantasy', 'Magic — but darker'],
+  ['Science Fiction', 'Stars, ships & tomorrow'],
+  ['Mystery & Thriller', 'Puzzles, secrets & peril'],
+  ['Romance', 'Love stories'],
+  ['Literary Fiction', 'Beautiful & deep'],
+  ['History & True Story', 'Real lives, real times'],
+  ['Faith & Inspiration', 'Hope & light'],
+  ['Humor', 'Made to make you laugh'],
+  ['Adventure', 'Quests, maps & daring'],
+  ['Other', 'Something else entirely']
+];
+const MAKER_VOICES = [
+  ['Single narrator', 'The Warm Storyteller', 'One voice carries the whole tale, like a story by the fire.'],
+  ['Narrator + character voices', 'Storyteller & Friends', 'The narrator, plus a voice of their own for each character.'],
+  ['Full cast', 'The Full Company', 'A whole cast — every part played.']
+];
+const MAKER_STARTERS = [
+  'A dragon who is afraid of heights…',
+  'Grandma\u2019s house has one room that is always locked…',
+  'A cat who runs the night train…',
+  'Two grown sisters, one old map, and a town that is on no other map…'
+];
 function makerPage(member) {
-  if (!member) return layout('The Maker', null, '<h1>The Maker</h1><p><a href="/#signin">Sign in</a> to commission a book.</p>');
   const cfg = state.config;
-  return layout('The Maker', member, `<h1>The Maker</h1>
-<p>Your balance: <b>${member.credits} credits</b>. Describe the book. The foundry produces to order — your commission joins the production queue, and its status here is always the true one: <i>Queued → In production → Delivered</i>.</p>
-<div class="card"><form onsubmit="return commission(this)">
-<label>Working title</label><input name="workingTitle" required maxlength="120">
-<label>Genre</label><select name="genre">${['Horror', 'Dark Fantasy', 'Science Fiction', 'Mystery & Thriller', 'Romance', 'Literary Fiction', 'History & True Story', 'Faith & Inspiration', 'Humor', 'Adventure', 'Other'].map(g => `<option>${g}</option>`).join('')}</select>
-<label>Mood — the feel of it, in your words</label><input name="mood" maxlength="200" placeholder="e.g. cold, slow dread, a hopeful ending">
-<label>Length</label><select name="lengthTier"><option value="short">Short — about half an hour (${cfg.bookCosts.short} credit${cfg.bookCosts.short === 1 ? '' : 's'})</option><option value="standard" selected>Standard — about an hour (${cfg.bookCosts.standard} credits)</option><option value="long">Long — about ninety minutes (${cfg.bookCosts.long} credits)</option></select>
-<label>Voices</label><select name="voices"><option>Single narrator</option><option>Narrator + character voices</option><option>Full cast</option></select>
-<label>One-off or series?</label><select name="format" onchange="document.getElementById('sn').style.display=this.value==='series'?'block':'none'"><option value="one-off">One-off book</option><option value="series">Part of a series</option></select>
-<span id="sn" style="display:none"><label>Series name</label><input name="seriesName" maxlength="120"></span>
-<label>Your instructions — the story you want, the characters, what must happen, what must not</label><textarea name="notes" rows="7" required maxlength="6000"></textarea>
-<p class="small"><b>The house law, stated at the door:</b> all characters in commissioned books are adults; no minors in any role; no sexual violence. A commission that breaks the law of the house is refused at intake — no credits move — and the refusal waits for the owner's review. Public shelves are clean-genre by default.</p>
-<p><button>Spend the credits &amp; commission my book</button></p><p class="small" id="mkMsg"></p></form></div>
-<script>async function commission(f){const m=document.getElementById('mkMsg');const body={workingTitle:f.workingTitle.value,genre:f.genre.value,mood:f.mood.value,lengthTier:f.lengthTier.value,voices:f.voices.value,format:f.format.value,seriesName:f.seriesName.value,notes:f.notes.value};
+  const head = `<div class="deskhead"><p class="hero-kicker">THE COMMISSION DESK</p><h1>The Maker</h1>
+<p>Tell the foundry the book you dream of. It is written from your instructions, voiced to order, and minted <b>one of one</b> in your name — then delivered to your library, yours to keep, and yours to list in the store if you wish.</p></div>`;
+  const fenceBox = `<div class="fencebox"><p class="small" style="margin:0"><b>One house rule, stated with love:</b> every character in a commissioned book is a grown-up, there is no sexual violence, and a book that breaks the rule is turned away at the door with no credits taken.</p></div>`;
+  if (!member) return layout('The Maker', null, `${head}
+<p style="text-align:center">Members make a book in <b>five easy steps</b>. Look the desk over first — every field, every cost, the house rule, all in the open — then join, and it is yours to use.</p>
+<div class="makersteps" style="margin:18px auto 4px">
+<div><b>1 · Pick a kind</b><span>Horror, romance, adventure — whatever you love.</span></div>
+<div><b>2 · Tell the story</b><span>Who is in it, what happens — starter ideas help.</span></div>
+<div><b>3 · Choose the sound</b><span>The feel of it, and who tells it.</span></div>
+<div><b>4 · Pick a length</b><span>A short tale, a full story, a big adventure.</span></div>
+<div><b>5 · Make my book</b><span>Check your recipe, and the foundry begins.</span></div>
+</div>
+<div class="desk"><div class="card deskform">${makerDeskFields(' disabled', cfg)}${fenceBox}
+<p class="submitrow"><a class="btn bigcta" style="margin-top:0" href="/#join">Join the foundry</a> <a class="btn ghost" href="/#signin">Sign in</a></p>
+<p class="small">Joining mints your personal member key and brings your first month of credits. ${cfg.testMode ? 'In test mode, joining costs nothing today and credits are granted free.' : 'Membership is ' + money(cfg.membershipPriceCents) + ' a month, paid through PayPal.'}</p></div>
+<aside class="slip"><h3>How a commission runs</h3>
+<p class="small">You describe the book in five easy steps. The foundry writes and voices it to order — a real commission in a real queue: <i>Queued → In production → Delivered</i>, and the status shown is always the true one. On delivery it is minted 1 of 1 in your name — a one-of-one certificate with your name on it — and lands in your library. List it in the store if you like: on a sale you earn ${cfg.splitPercent}% of what actually lands, after fees.</p>
+<h3 style="margin-top:16px">The cost, plainly</h3>${makerCostsTable(cfg)}
+<p class="small">Members receive ${cfg.creditsPerMonth} credits a month. The cost stands here and in the steps before a single credit moves — credits are spent only when a member commissions.</p></aside></div>`);
+  const genreCards = MAKER_GENRES.map(([v, s]) => `<button type="button" class="pickcard" data-field="genre" data-value="${v}"><b>${v}</b><span>${s}</span></button>`).join('');
+  const voiceCards = MAKER_VOICES.map(([v, l, s], i) => `<button type="button" class="pickcard${i === 0 ? ' on' : ''}" data-field="voices" data-value="${v}"><b>${l}</b><span>${s}</span></button>`).join('');
+  const lengthCards = [['short', 'A Short Tale', 'About half an hour'], ['standard', 'A Full Story', 'About an hour'], ['long', 'A Big Adventure', 'About ninety minutes']].map(([v, l, s]) => `<button type="button" class="pickcard${v === 'standard' ? ' on' : ''}" data-field="lengthTier" data-value="${v}"><b>${l}</b><span>${s} · costs ${cfg.bookCosts[v]} credit${cfg.bookCosts[v] === 1 ? '' : 's'}</span></button>`).join('');
+  const starterChips = MAKER_STARTERS.map(s => `<button type="button" class="starter" data-starter="${esc(s)}">${esc(s)}</button>`).join('');
+  const moodChips = ['Cozy & warm', 'Dark & spooky', 'Funny', 'Tender & heartfelt', 'Wild & adventurous'].map(s => `<button type="button" class="starter" data-mood="${s}">${s}</button>`).join('');
+  return layout('The Maker', member, `${head}
+<p>Your balance: <b>${member.credits} credits</b>. Five easy steps, and the foundry begins. Your book's status will always be the true one: <i>Queued → In production → Delivered</i>.</p>
+<div id="makerUI">
+<p class="small" style="text-align:right;margin:4px 0"><a href="#" id="toFull">Prefer the full form?</a></p>
+<div class="card deskform" style="max-width:860px;margin:0 auto"><form id="wizardForm" novalidate onsubmit="return commission(this)">
+<p class="wprogress"><span class="wlabel" id="wStepLabel">Step 1 of 5</span><span class="wdots" id="wDots"><span class="on"></span><span></span><span></span><span></span><span></span></span></p>
+<section class="wstep" data-step="1"><h3 class="wtitle">What kind of story?</h3><p class="small">Tap one — that is all this step asks.</p>
+<div class="pickgrid">${genreCards}</div></section>
+<section class="wstep" data-step="2" hidden><h3 class="wtitle">What's it about?</h3>
+<label>Give it a working title</label><input name="workingTitle" maxlength="120" placeholder="The name on the cover, for now">
+<label>Tell us the story — who is in it, what happens, how it should end</label>
+<div class="starters"><span class="small" style="width:100%">No blank-page fear — tap a starter idea and make it yours, or write wholly your own:</span>${starterChips}</div>
+<textarea name="notes" id="wNotes" rows="7" maxlength="6000" placeholder="A lighthouse keeper hears a bell under the ice, every night at the same hour…"></textarea></section>
+<section class="wstep" data-step="3" hidden><h3 class="wtitle">How should it sound?</h3>
+<p class="small">Who tells it?</p><div class="pickgrid">${voiceCards}</div>
+<label>The feel of it</label><div class="moodchips">${moodChips}</div>
+<input name="mood" id="wMood" maxlength="200" placeholder="…or write the feel in your own words — e.g. cold, slow dread, a hopeful ending"></section>
+<section class="wstep" data-step="4" hidden><h3 class="wtitle">How long?</h3>
+<div class="pickgrid">${lengthCards}</div>
+<p class="costline" id="wCostLine">This book costs ${cfg.bookCosts.standard} credit${cfg.bookCosts.standard === 1 ? '' : 's'} — you have ${member.credits}.</p></section>
+<section class="wstep" data-step="5" hidden><h3 class="wtitle">Make my book</h3>
+<p class="small">Here is your recipe — the foundry works from exactly this:</p>
+<div class="reviewcard"><p class="made-title" id="rvTitle">Your book</p>
+<table><tr><td>Kind of story</td><td id="rvGenre">—</td></tr><tr><td>The feel</td><td id="rvMood">—</td></tr><tr><td>Told by</td><td id="rvVoices">—</td></tr><tr><td>Length</td><td id="rvLength">—</td></tr><tr><td>Yours alone</td><td>A one-of-one certificate with your name on it</td></tr></table></div>
+<p class="small">One book, or part of a series?</p><div class="pickgrid" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))">
+<button type="button" class="pickcard on" data-field="format" data-value="one-off"><b>One book</b><span>A whole tale, all its own</span></button>
+<button type="button" class="pickcard" data-field="format" data-value="series"><b>Part of a series</b><span>One chapter of a longer saga</span></button></div>
+<span id="wSn" style="display:none"><label>Series name</label><input name="seriesName" maxlength="120"></span>
+${fenceBox}
+<p class="costline" id="wCostLine5">This book costs ${cfg.bookCosts.standard} credit${cfg.bookCosts.standard === 1 ? '' : 's'} — you have ${member.credits}.</p>
+<p class="small">Our makers craft your book by hand — it will appear in your library when it's ready, and we'll show it here.</p>
+<p class="submitrow"><button style="padding:15px 34px;font-size:1.12rem;border-radius:10px">Make my book</button></p><p class="small mkMsg wmsg"></p></section>
+<input type="hidden" name="genre" value="">
+<input type="hidden" name="voices" value="Single narrator">
+<input type="hidden" name="lengthTier" value="standard">
+<input type="hidden" name="format" value="one-off">
+<div class="wnav"><button type="button" class="ghost" id="wBack" style="visibility:hidden">← Back</button><button type="button" id="wNext">Next →</button></div>
+</form></div>
+<div id="fullWrap" style="display:none">
+<p class="small" style="text-align:right;margin:4px 0"><a href="#" id="toWizard">Prefer the simple steps?</a></p>
+<div class="desk"><div class="card deskform"><form onsubmit="return commission(this)">${makerDeskFields('', cfg)}${fenceBox}
+<p class="submitrow"><button>Spend the credits &amp; commission my book</button></p><p class="small mkMsg" id="mkMsg"></p></form></div>
+<aside class="slip"><h3>Your commission slip</h3>
+<table><tr><td>Your balance</td><td><b>${member.credits} credits</b></td></tr><tr><td>Monthly allotment</td><td>${cfg.creditsPerMonth} credits</td></tr></table>
+<h3 style="margin-top:16px">The cost, plainly</h3>${makerCostsTable(cfg)}
+<p class="small">Credits are spent when you commission — and only then. A commission the house rule refuses at intake costs nothing at all.</p>
+<p class="small">On delivery your book is fingerprinted, minted <b>1 of 1</b> in your name, and placed in <a href="/profile">your library</a>. List it on the <a href="/store">Community Shelf</a> whenever you like — on a sale you earn ${cfg.splitPercent}% of what actually lands, after fees.</p></aside></div>
+</div>
+</div>
+<div class="card" id="madePanel" style="display:none;max-width:860px;margin:14px auto"><p class="hero-kicker">IT'S UNDER WAY</p>
+<h2 style="color:var(--copper2);margin:.1em 0">Your book is being made</h2>
+<p class="made-title" id="madeTitle"></p>
+<div class="reviewcard"><table><tr><td>Kind of story</td><td id="mdGenre"></td></tr><tr><td>The feel</td><td id="mdMood"></td></tr><tr><td>Told by</td><td id="mdVoices"></td></tr><tr><td>Length</td><td id="mdLength"></td></tr><tr><td>Yours alone</td><td>A one-of-one certificate with your name on it</td></tr></table></div>
+<p>Our makers craft your book by hand — it will appear in your library when it's ready, and we'll show it here.</p>
+<p><a class="btn bigcta" style="margin-top:6px" href="/profile">See it in my library</a></p>
+<p class="small" id="madeMsg"></p></div>
+<script>
+var WCOST={short:${cfg.bookCosts.short},standard:${cfg.bookCosts.standard},long:${cfg.bookCosts.long}};
+var WBAL=${member.credits};
+var WVOICE={'Single narrator':'The Warm Storyteller','Narrator + character voices':'Storyteller & Friends','Full cast':'The Full Company'};
+var WLEN={short:'A Short Tale — about half an hour',standard:'A Full Story — about an hour',long:'A Big Adventure — about ninety minutes'};
+var wStep=1;
+function wShow(n){wStep=n;document.querySelectorAll('#wizardForm .wstep').forEach(function(s){s.hidden=Number(s.dataset.step)!==n});
+ document.getElementById('wStepLabel').textContent='Step '+n+' of 5';
+ document.querySelectorAll('#wDots span').forEach(function(d,i){d.className=i<n?'on':''});
+ document.getElementById('wBack').style.visibility=n===1?'hidden':'visible';
+ document.getElementById('wNext').style.visibility=n===5?'hidden':'visible';
+ if(n===5)wReview();}
+function wCost(){var f=document.getElementById('wizardForm');var c=WCOST[f.lengthTier.value]||WCOST.standard;var line='This book costs '+c+' credit'+(c===1?'':'s')+' — you have '+WBAL+'.';
+ document.getElementById('wCostLine').textContent=line;document.getElementById('wCostLine5').textContent=line;}
+function wReview(){var f=document.getElementById('wizardForm');
+ document.getElementById('rvTitle').textContent=f.workingTitle.value.trim()||'Your book';
+ document.getElementById('rvGenre').textContent=f.genre.value||'—';
+ document.getElementById('rvMood').textContent=f.mood.value.trim()||'—';
+ document.getElementById('rvVoices').textContent=WVOICE[f.voices.value]||f.voices.value;
+ document.getElementById('rvLength').textContent=WLEN[f.lengthTier.value]||f.lengthTier.value;wCost();}
+document.querySelectorAll('#wizardForm .pickcard').forEach(function(b){b.addEventListener('click',function(){
+ var f=document.getElementById('wizardForm');var field=b.dataset.field;f[field].value=b.dataset.value;
+ b.closest('.pickgrid').querySelectorAll('.pickcard').forEach(function(x){x.classList.toggle('on',x===b)});
+ if(field==='lengthTier')wCost();
+ if(field==='format')document.getElementById('wSn').style.display=b.dataset.value==='series'?'block':'none';})});
+document.querySelectorAll('#wizardForm .starter[data-starter]').forEach(function(b){b.addEventListener('click',function(){
+ var ta=document.getElementById('wNotes');ta.value=ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n'+b.dataset.starter:b.dataset.starter;ta.focus();})});
+document.querySelectorAll('#wizardForm .starter[data-mood]').forEach(function(b){b.addEventListener('click',function(){
+ document.getElementById('wMood').value=b.dataset.mood;})});
+(function(){var ta=document.getElementById('wNotes');if(!ta)return;var phs=['A lighthouse keeper hears a bell under the ice, every night at the same hour…','A grandmother, a locked room, and the key nobody talks about…','The last train of the night, and the cat who runs it…','Two old friends, one promise, and a road that changes them…'];var i=0;
+ if(!window.matchMedia||!matchMedia('(prefers-reduced-motion: reduce)').matches){setInterval(function(){if(document.activeElement!==ta&&!ta.value){i=(i+1)%phs.length;ta.placeholder=phs[i];}},4000);}})();
+document.getElementById('wNext').addEventListener('click',function(){var f=document.getElementById('wizardForm');
+ if(wStep===1&&!f.genre.value){alertPick();return}
+ if(wStep===2&&(!f.workingTitle.value.trim()||!f.notes.value.trim())){showStepMsg('Give your book a title and tell us the story — a starter idea can help.');return}
+ if(wStep<5)wShow(wStep+1);});
+function alertPick(){var t=document.querySelector('#wizardForm .wstep[data-step="1"] .small');if(t)t.innerHTML='<span class="err">Pick the kind of story to start — any one you love.</span>';}
+function showStepMsg(s){var steps=document.querySelectorAll('#wizardForm .wstep');var cur=steps[wStep-1];var p=cur.querySelector('.wstepmsg');if(!p){p=document.createElement('p');p.className='small wstepmsg';cur.appendChild(p);}p.innerHTML='<span class="err">'+s+'</span>';}
+document.getElementById('wBack').addEventListener('click',function(){if(wStep>1)wShow(wStep-1);});
+document.getElementById('toFull').addEventListener('click',function(e){e.preventDefault();document.getElementById('wizardForm').closest('.card').style.display='none';document.getElementById('fullWrap').style.display='block';document.getElementById('toFull').parentElement.style.display='none';});
+document.getElementById('toWizard').addEventListener('click',function(e){e.preventDefault();document.getElementById('fullWrap').style.display='none';document.getElementById('wizardForm').closest('.card').style.display='block';document.getElementById('toFull').parentElement.style.display='block';});
+async function commission(f){var m=f.querySelector('.mkMsg');var body={workingTitle:f.workingTitle.value,genre:f.genre.value,mood:f.mood.value,lengthTier:f.lengthTier.value,voices:f.voices.value,format:f.format.value,seriesName:f.seriesName.value,notes:f.notes.value};
 const r=await fetch('/api/commission',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));
-if(!j.ok){m.innerHTML='<span class="err">'+(j.error||'The commission could not be placed.')+'</span>';return false}
-m.innerHTML='<span class="ok">'+j.message+'</span>';setTimeout(()=>location.href='/profile',2000);return false}</script>`);
+if(!j.ok){if(m)m.innerHTML='<span class="err">'+(j.error||'The commission could not be placed.')+'</span>';return false}
+document.getElementById('makerUI').style.display='none';
+document.getElementById('madeTitle').textContent=body.workingTitle;
+document.getElementById('mdGenre').textContent=body.genre;
+document.getElementById('mdMood').textContent=body.mood||'—';
+document.getElementById('mdVoices').textContent=WVOICE[body.voices]||body.voices;
+document.getElementById('mdLength').textContent=WLEN[body.lengthTier]||body.lengthTier;
+document.getElementById('madeMsg').textContent=j.message||'';
+var mp=document.getElementById('madePanel');mp.style.display='block';mp.scrollIntoView({behavior:'smooth',block:'start'});return false}
+</script>`);
 }
 function profilePage(member) {
   const owned = state.books.filter(b => b.ownerId === member.id);
