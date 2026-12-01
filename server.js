@@ -15,7 +15,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 
-const BUILD = '2026.12.01.16';
+const BUILD = '2026.12.01.17';
 const RELEASE = 'THE MINT \u2014 The Member Vault (2026-12-01): the cure for the house\u2019s oldest wound, built \u2014 member state and member book files back up to a private vault repo after every change and restore whole at any genesis boot, so members survive redeploys; the vault wakes when Steven sets MINT_STATE_TOKEN in the service environment (see the deck)';
 const PORT = process.env.PORT || 3216;
 const ROOT = __dirname;
@@ -197,6 +197,42 @@ const ORIGINALS_SEED = [
   { c: "A5NSt", f: "33ba7763d4f6de2cde854fc309c98cbf55a2aa5bc3eb51814662b63c1b9fd42f", s: 2692, b: 64609948, m: "2026-12-01T03:17:38.000Z" },
   { c: "YWMjV", f: "4655a158ff9b904f4db482d2b79fc0df621c39e297216d976fd855d2089eb6dd", s: 1830, b: 29280515, m: "2026-12-01T03:17:38.000Z" },
   { c: "HY5Nu", f: "a4f0632016cfe4a2a4264a3b430b9b5b0fe3e9042dc8dba1b5bdac49005d5467", s: 3820, b: 61123719, m: "2026-12-01T03:26:29.000Z" }
+,
+/* Build 2026.12.01.17 — EVERYTHING MINTED (Steven's order, 2026-12-01):
+   the 25 assemblies, each fingerprinted from the actual assembled
+   volume file (its books in order, one file — the files stand in
+   ~/workspace/the-mint/assembled-volumes/), plus the five November
+   singles that stood only as covers, minted from their real masters. */
+{"c":"8RJYj","f":"369f2ff431f8ee49cdd70619aef8f3418b7499eb721dd9ac99ac232e77049e7a","s":8769,"b":137050704,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"AcltX","f":"05b5f162c381391697582d31aae9e9a3e4d3fd6bf2d4d5a9eadce2337aec5d20","s":8902,"b":142453750,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"siPFc","f":"ad74239efd8eb99d17e962002f41e05a6f7e5f7a95765a67ab68566bda635a8d","s":9196,"b":147150457,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"BTLj4","f":"8e52c2e8d331bfa79ec8fad12f0fe3ba7065ba9edf3b70887c5866a75db00e43","s":9028,"b":144456312,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"7egJj","f":"600f3787448973e6e2bbb91ad3f9802f409c1166e27e4a12f0d4b223db527660","s":3510,"b":56162424,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"29lpR","f":"2f99573adac0856a0f94d5fc16bb43d63ebd79b1692097754b0e50ce5b61232e","s":3830,"b":30635454,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"o8OK1","f":"a84ad77f3a4691ff689c0694d30c73da3bc659d5906ef1b839c111669f3d0dbe","s":3957,"b":31661304,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"7qZrX","f":"f0fe0a30a60d8d8d0055fb9820d159cfe9e3d12200d9bebcdcfaf99f97783718","s":18256,"b":219824024,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"ICEJi","f":"f8346e315f61e39a565a042ea3d77bc094b83a9bdc2eb0677ff826ff60bd844f","s":17615,"b":239558257,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"izbel","f":"e1b9a4dfab13d8f592ee60c0f6a5f862111e0d97c1e19ec8851e85f1d655ae18","s":17539,"b":280617913,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"1EX5o","f":"dc032e3c030fc6aeaf261650df9edd63f75620ba1d3c65e9e9f45152f5b4a31d","s":18582,"b":297321651,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"143aN","f":"ab88239f9f3ae54a90eec095e15e163fff58a9c5b2cc6b87c6bcb07de9a8e433","s":7368,"b":117894285,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"YEVZ2","f":"4c074578560e257d1155263a83e8d6cf4472118bc308e616b0a45d23a3ecde7b","s":9240,"b":147845866,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"vsxi5","f":"6e023c8e31cef399fda5a0f6fdc93e3e98c9038dcb722999ce11bced132c8575","s":8910,"b":142563947,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"WQb4I","f":"839489ff4353b945f612a374a8a2bda898a95bfc4233717c4ec095672a5c8040","s":8970,"b":143520494,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"n6ck5","f":"3da87b7897ae92e0187e45c5b0381e64976bd3825a605449cc27b57992e4b84b","s":9150,"b":146407405,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"oK8QY","f":"2a56375ed8c7aaa4a8a61a333bbe338b6e3bae1612fdebfa9204e711c10eb5ff","s":5490,"b":87843181,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"AsX5n","f":"857bd7686d432aea88f69c89913bd095b00f8e9e383bc7e3a51085427c9bd9f3","s":7679,"b":122867563,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"qyUoN","f":"37337f3fbba6edc5a1c5ea2a66dfe00977b025d6e5b44fbe21b6dc5e1a093808","s":21388,"b":513336929,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"nTqRa","f":"ecefc88b251ce79899c94fd5ea9d3a6ff3a598895814c282ab04181f0c592468","s":21466,"b":515208975,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"cJU8Z","f":"dd0114e0e1d0b70c88f5d5ad17f119a5b1ce9c4a3b65742ebaf621aa3b142ba4","s":17626,"b":171424056,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"9cMvX","f":"b5b4aa5ea29f4dbbc4a48f77f83f635176aa6d8e2dc2c3e2ecee7caf47c6f6ea","s":17911,"b":173718841,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"KI2D0","f":"66a95dfd722f8605b0527a98b3260b12ebbc3598ae2fd80b44d938d8d6ed48bc","s":18436,"b":147798844,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"ux4IC","f":"1b8d4211e7f4dda553f5523e062f734259129616228c5182faa7aaad28d590ca","s":18797,"b":150372400,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"hNeUT","f":"f21ad50c92735b507e58cd18e8f688956355da18b5279630f2b7210f22f79a2d","s":14342,"b":114740071,"m":"2026-12-01T10:45:00.000Z","a":1},
+{"c":"qgfWM","f":"cbca68bc6239041985245fab304af3ff1212163495039c98890c8341e5f1faa2","s":1800,"b":28800461,"m":"2026-12-01T10:45:00.000Z"},
+{"c":"8es6H","f":"e75fcef6fecdec0fc5109829d336b8899dfe68b8779228089032e1742f98eede","s":3514,"b":56225235,"m":"2026-12-01T10:45:00.000Z"},
+{"c":"VXElQ","f":"c724856f90ed5d926334c742bdc23dfd82b812cf2613f0b12cca9eb21d7144b8","s":3375,"b":54000896,"m":"2026-12-01T10:45:00.000Z"},
+{"c":"lJBeV","f":"460e54e3a34c9845154a78f52928e1a081d1534aaf3fbe49426070d69ee39303","s":1830,"b":29281613,"m":"2026-12-01T10:45:00.000Z"},
+{"c":"DntoX","f":"40c535d08d1048c2129a13b8c550fc66bf35b05fa051948829fcc001c4bda79b","s":1890,"b":30240077,"m":"2026-12-01T10:45:00.000Z"}
 ];
 /* ---------------- Phase 7 (urgent addition): PINNED HOUSE BOOKS ----------------
    "The First Minting" — the flagship's own commissioned book, produced
@@ -266,7 +302,7 @@ function restorePinnedBooks(owner) {
 function buildOriginals() {
   return ORIGINALS_SEED.map(o => {
     const e = FLAGSHIP_CATALOG_SEED.find(x => x.code === o.c);
-    return { id: 'orig-' + o.c, code: o.c, title: e ? e.title : o.c, fingerprint: o.f, runtimeSec: o.s, bytes: o.b, edition: '1 of 1 — THE ORIGINAL', ownerName: FLAGSHIP_NAME, mintedAt: o.m || ORIGINAL_MINTED_AT, history: [{ at: o.m || ORIGINAL_MINTED_AT, event: 'Minted as the original', holder: FLAGSHIP_NAME }] };
+    return { id: 'orig-' + o.c, code: o.c, title: e ? e.title : o.c, fingerprint: o.f, runtimeSec: o.s, bytes: o.b, edition: '1 of 1 — THE ORIGINAL', ownerName: FLAGSHIP_NAME, mintedAt: o.m || ORIGINAL_MINTED_AT, assembly: !!o.a, history: [{ at: o.m || ORIGINAL_MINTED_AT, event: 'Minted as the original', holder: FLAGSHIP_NAME }] };
   });
 }
 function originalFor(code) { return (state.originals || []).find(o => o.code === code) || null; }
@@ -819,18 +855,16 @@ const catMeta = c => CATALOG_META[c.code] || ['horror', null, null, []];
    Volume Five). They keep no catalog page of their own; their covers
    stand in their volume's strip from catalog-data.js alone, and
    /catcover serves any code whose cover is on record there.
-   THE VOLUME-EDITION GAP, NAMED PLAINLY (Steven's law, same night:
-   singles AND volumes are limited — numbered editions of 100):
-   a volume's edition is to be stamped from the actual assembled
-   volume file, and no assembled single-file volume master exists on
-   record for any of the house's assemblies — the seven Lady's Feet
-   volumes and Complete Bundles of the first catalog, nor the eighteen
-   volumes, bundles and box sets added 2026-12-01 (build .14). Each volume's
-   download is its books' separate MP3s and dressed covers, exactly
-   as its own blurb describes. Until an assembled volume file exists
-   on record, the volumes carry no Original and no numbered edition,
-   and their pages keep reading "Original not yet minted." Nothing
-   is fabricated to fill this gap. */
+   THE VOLUME-EDITION GAP — CLOSED 2026-12-01 (build .17, Steven's
+   order that day: "Make everything on the mint be minted"). Each
+   assembly's Original is now stamped from the actual assembled volume
+   file: its books' master recordings assembled in order into the
+   single file The Mint delivers (the files stand in
+   ~/workspace/the-mint/assembled-volumes/), SHA-256 fingerprinted,
+   and entered in ORIGINALS_SEED flagged as assemblies (a: 1) — the
+   registry entry is honest that it is a volume. Every standing
+   catalog entry now carries a minted 1-of-1 Original and its
+   numbered edition of 100; no page reads "Original not yet minted." */
 const VOLUME_CONTENTS = {
   "8RJYj": ["aDznT", "L1MRY", "AX5s8", "hwgqJ", "fikop"],
   "AcltX": ["lMOve", "MNS6I", "k0gAQ", "dh6Fs", "aPBpb"],
@@ -1597,7 +1631,7 @@ function verifyPage(member, fp) {
 <tr><td>Running time</td><td>${mmss(o.runtimeSec)}</td></tr>
 <tr><td>Fingerprint</td><td class="mono">${esc(o.fingerprint)}</td></tr></table>
 <h3>Chain of keeping</h3><table>${o.history.map(h => `<tr><td>${when(new Date(h.at).getTime())}</td><td>${esc(h.event)}</td><td>${esc(h.holder)}</td></tr>`).join('')}</table>
-<p class="small">This is a catalog original — the fingerprint of the book's master recording, struck on the house ledger. ${standing ? 'Copies of this book are sold on Payhip; the original lives here.' : 'This book was withdrawn from sale under the monthly singles law (2026-12-01): its Payhip page came down and the single’s record stands here in The Mint, which carries the catalog now. Withdrawing a book from sale does not unmint it — the Original\u2019s record stays on this ledger.'} The full chain verifies end to end: ${verifyChain().ok ? '<span class="ok">INTACT — ' + state.receipts.length + ' receipts, no breaks.</span>' : '<span class="err">BROKEN — see the house.</span>'}</p></div>`;
+<p class="small">This is a catalog original — the fingerprint of the book's master recording, struck on the house ledger.${o.assembly ? ' This Original is the volume itself: its books assembled in order into the single file The Mint delivers, and the fingerprint above is that assembled file\u2019s.' : ''} ${standing ? 'Copies of this book are sold on Payhip; the original lives here.' : 'This book was withdrawn from sale under the monthly singles law (2026-12-01): its Payhip page came down and the single’s record stands here in The Mint, which carries the catalog now. Withdrawing a book from sale does not unmint it — the Original\u2019s record stays on this ledger.'} The full chain verifies end to end: ${verifyChain().ok ? '<span class="ok">INTACT — ' + state.receipts.length + ' receipts, no breaks.</span>' : '<span class="err">BROKEN — see the house.</span>'}</p></div>`;
     }
     else if (!b) result = `<div class="card"><p><span class="badge red">NOT ON THE LEDGER</span></p><p>No mint record in this house carries that fingerprint. Either the file has been altered since it was minted, or it was never struck here. That is the check working as intended.</p></div>`;
     else {
@@ -1911,6 +1945,7 @@ function originalPanel(c) {
 <p class="small" style="margin:.2em 0">When this book's master recording is minted at The Mint, its one-of-one certificate — fingerprint, edition, and keeper — will stand on this page. Nothing stands here until it is real.</p></div>`;
   return `<div class="original" id="original"><h3>THE ORIGINAL · 1 OF 1</h3>
 <p style="margin:.2em 0">The minted original of this book lives at The Mint. Every copy sold anywhere traces back to this one.</p>
+${o.assembly ? `<p class="small" style="margin:.2em 0">This Original is the volume itself — its books assembled in order into the single file The Mint delivers; the fingerprint below is that assembled file's.</p>` : ''}
 <table>
 <tr><td>Edition</td><td><span class="badge">1 OF 1 — THE ORIGINAL</span></td></tr>
 <tr><td>Current owner</td><td>${esc(o.ownerName)}</td></tr>
@@ -2048,7 +2083,7 @@ function masterPage(owner) {
 <p class="small">State file: <span class="mono">${esc(STATE_FILE)}</span> · House seeded: ${state.seededAt ? when(state.seededAt) : 'not yet'} · Members: ${state.members.length} · Books minted: ${state.books.length} · Files on disk: ${fs.existsSync(FILES_DIR) ? fs.readdirSync(FILES_DIR).length : 0}</p>
 ${vaultDeckNote()}</div>
 <div class="card"><h2>The originals registry (${(state.originals || []).length})</h2>
-<p class="small">Phase 7: every standing catalog book whose real master recording was found on this machine stands here as a minted 1-of-1 ORIGINAL, owner Steven E. Hall — fingerprints computed from the master files on 2026-11-29 and pinned in the boot seed, so the registry restores whole after every reseed. Books with no single master file (the volumes, bundles and box sets — every assembly whose download is its books' separate files) carry no fingerprint and read "Original not yet minted" on their pages. Each catalog page shows its original; verify any fingerprint at <a href="/verify">Verify a Mint</a>.</p></div>
+<p class="small">Phase 7 struck the singles' originals from their real master recordings (2026-11-29); build 2026.12.01.17 completed the registry on Steven's order — every assembly (volumes, bundles, box sets) minted from its actual assembled volume file, its books in order in one file, and the last cover-only singles minted from their masters. Every standing catalog entry now carries a minted 1-of-1 ORIGINAL, owner Steven E. Hall, and every fingerprint is pinned in the boot seed, so the registry restores whole after every reseed. Each catalog page shows its original; verify any fingerprint at <a href="/verify">Verify a Mint</a>.</p></div>
 <div class="card"><h2>Numbered editions — the stamp desk (${(state.editions || []).length})</h2>
 <p class="small">Phase 8: every minted original carries a numbered edition (default ${EDITION_DEFAULT_SIZE} — Steven's number). Issuing a copy takes the next number in order (never reused), stamps it <b>inside the delivered MP3</b> (ID3 COMM + the dedicated MINT-COPY frame, carrying the number and the Original's fingerprint), fingerprints the stamped file, and writes the copy on the chain under its keeper. The size may be set any time before copies exist; afterwards it may grow but never shrink below the issued count (every change is struck on the chain). The <b>spoken stamp</b> is a per-book toggle (default OFF): when ON, an issue must attach the short rendered line — "Copy number N." in the house voices — and the house prepends it before the book proper; the stamped fingerprint covers the final file. For a catalog book the issue desk takes the master MP3 upload and <b>refuses any file that does not hash to the minted Original</b>; for a member book the master already stands in the house. Persistence, plainly: catalog editions + pinned copies restore from the seed whole; copies issued here beyond the seed live in state + house files under the house's documented free-tier limit — pin the important ones into the seed by build, and keep the audit bundle.</p>
 ${(() => { const memOpts = sel => state.members.map(m => `<option value="${m.id}"${m.id === sel ? ' selected' : ''}>${esc(m.name)}</option>`).join('');
@@ -2811,7 +2846,7 @@ function bootSeed() {
   receipt('flagship-seeded', { slug: FLAGSHIP_SLUG, name: FLAGSHIP_NAME, catalog: FLAGSHIP_CATALOG.length, note: "Steven E. Hall's flagship profile + catalog seed — boot-pinned, returns whole after any genesis reseed. Catalog lists only books whose Payhip URL is on record." });
   restorePinnedBooks(owner);
   restoreEditions(owner);
-  receipt('originals-seeded', { count: state.originals.length, note: 'The catalog originals stand on the registry from genesis — every fingerprint computed from the real master recording on 2026-11-29 and pinned in the seed, so every reseed restores the registry whole (Phase 7). Books with no single master file carry no fingerprint and read Original not yet minted.' });
+  receipt('originals-seeded', { count: state.originals.length, note: 'The catalog originals stand on the registry from genesis — every fingerprint computed from the real master recording and pinned in the seed, so every reseed restores the registry whole (Phase 7, completed 2026-12-01: the assemblies minted from their assembled volume files and the last cover-only singles from their masters — every standing entry is minted).' });
   state.seededAt = Date.now();
   saveNow();
 }

@@ -29,6 +29,34 @@ fence: member books are INDIVIDUAL Payhip products only — never inside
 any Payhip subscription/membership/pass (those carry Steven's catalog
 only).
 
+EVERYTHING MINTED (build 2026.12.01.17, 2026-12-01): Steven's order
+that day — "Make everything on the mint be minted." The registry
+is complete: 104 Originals, 105 editions, and every one of the 84
+standing catalog entries carries a minted 1-of-1 Original and its
+numbered edition of 100. The 25 assemblies (five Lady's Feet
+volumes, five October horror volumes, five November horror
+volumes, five Kanawa volumes, the Halloween and Thanksgiving
+bundles, the Chain bundle, and the two Season 1 box sets) were
+minted from the actual assembled volume file: each volume's books'
+master recordings assembled in order into the single file The Mint
+delivers (one ID3 head — the volume's title, artist Steven E. Hall
+— over the books' tag-stripped audio, the house's own construction),
+SHA-256 fingerprinted, the assembled files kept in
+~/workspace/the-mint/assembled-volumes/. Registry entries for
+assemblies are flagged (a: 1) and their pages and /verify panels
+say plainly that the Original is the volume itself. The five
+November singles that stood only as covers (Where the Toro Warms,
+Do Not Stir, The Hour She Stopped Listening, The Murmur She Would
+Not Name, Seven Miles Inland) were minted from their real masters;
+they still stand only as covers — shelving them as singles remains
+the weekly update's work. Every master behind an existing Original
+was re-verified by hash where the seed carried one (four were found
+by byte-size + hash after title matching failed; the last eleven
+October masters were proven by their folders' own title cards and
+runtimes matching the catalog to the second). The standing gap
+named in the Phase 7/8 and build .14 entries below is CLOSED.
+Proofs: 272 passed, 0 failed.
+
 THE MEMBER VAULT (build 2026.12.01.16, 2026-12-01): the cure for
 the house's oldest wound, built on Steven's audit order. The .15
 redeploy proved the wound once more, on the record: a test member
