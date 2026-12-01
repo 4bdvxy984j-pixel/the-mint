@@ -29,6 +29,35 @@ fence: member books are INDIVIDUAL Payhip products only — never inside
 any Payhip subscription/membership/pass (those carry Steven's catalog
 only).
 
+THE VOLUMES LAND (build 2026.12.01.14, 2026-12-01): on Steven's
+order ("And the mint too"), tonight's Payhip volumes join this
+shelf — November's five Daily Horror volumes and five Kanawa
+volumes, What the Silence Filed — The Complete Chain bundle, and
+the Starlight Diner and Velvet After Midnight Season 1 box sets —
+plus the five October horror volumes that were live on Payhip but
+had never been shelved here. Every one of the eighteen routes was
+verified live on Payhip (title, price, in-stock, running time)
+before it was added. The catalog stands at 84 (Horror 25, Erotic
+25, Starlight 6, Velvet 5, Volumes 20, Bundles 3) of 123 in the
+seed. Each volume shows all its books' covers — on its card and
+in its "Inside this volume" gallery — including books that stand
+only inside a volume: fourteen cover-only records join the two
+the house already held, among them The Hollow Tithe — Author's
+Edition, which never had a standalone product and carries a data
+key, not a code. Inside Kanawa Volume One, the book at DntoX
+stands under its true name, Do Not Stir — the name its live page
+carries (the seed's MISMATCH record is untouched). The volumes
+section is renamed "Collections & Volumes": it now holds four
+lines, not one collection. The registry is untouched (74
+originals, 75 editions): no volume carries an Original — no
+assembled single-file volume master exists on record for any of
+them, so each reads "Original not yet minted," the standing gap,
+named not filled. Five November singles live on Payhip stand
+here only as covers inside their volumes (Where the Toro Warms,
+Do Not Stir, The Hour She Stopped Listening, The Murmur She
+Would Not Name, Seven Miles Inland); shelving them as singles
+is the weekly update's work. Proofs: 262 passed, 0 failed.
+
 SINGLES-LAW CORRECTION (build 2026.12.01.13, 2026-12-01): Steven's
 monthly singles law — a month's singles stand everywhere during
 their month; at month's end they come down from Payhip and from
