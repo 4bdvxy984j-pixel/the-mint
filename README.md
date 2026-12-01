@@ -29,6 +29,25 @@ fence: member books are INDIVIDUAL Payhip products only — never inside
 any Payhip subscription/membership/pass (those carry Steven's catalog
 only).
 
+SINGLES-LAW CORRECTION (build 2026.12.01.13, 2026-12-01): Steven's
+monthly singles law — a month's singles stand everywhere during
+their month; at month's end they come down from Payhip and from
+this shelf, and Ember is their only home; singles linked by any
+promo ever drafted stay live. Fifteen November singles carried no
+promo link; their Payhip pages were deleted on 2026-12-01 (store
+230 → 213) and they are marked REMOVED in the catalog seed, in the
+Phase 5 audit-mark pattern: off the shelf, out of the sections and
+search, /catalog and /catcover answering honest 404s, the seed
+keeping their full record. The catalog stands at 66 (Horror 25,
+Erotic 25, Starlight 5, Velvet 4, Volumes 5, Bundles 2) of 105 in
+the seed. Their minted Originals and numbered editions STAY on the
+registry (74 originals, 75 editions) — withdrawing a book from sale
+does not unmint it — but their /verify, card, and edition surfaces
+no longer link to the withdrawn catalog page or claim Payhip
+sales; the withdrawal is named on each. Two further Payhip
+deletions (pLkfU, StWeD) were never in this catalog. Proofs:
+249 passed, 0 failed.
+
 PHASE 8 (build 2026.11.29.9): NUMBERED EDITIONS OF 100, THE STAMP
 & THE MINT CARD. Every book with a minted Original now carries a
 NUMBERED EDITION of 100 copies (Steven's chosen default; the deck
