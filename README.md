@@ -29,6 +29,20 @@ fence: member books are INDIVIDUAL Payhip products only — never inside
 any Payhip subscription/membership/pass (those carry Steven's catalog
 only).
 
+AUDIT & REPAIR (build 2026.12.01.15, 2026-12-01): on Steven's order
+("make sure that the mint works correctly... test everything out"),
+a full audit of the public surface and member flows ran against the
+live house. One copy fault found and fixed house-wide: the fifteen
+withdrawn November singles still said the singles "live only in
+Ember" — stale since Steven's Dec 1 amendment (The Mint carries the
+catalog now; Ember's audiobook side is closed). The seed audit
+notes, the /verify panel, the edition registry, and the deck's
+flagship card now say the record stands in The Mint, which carries
+the catalog now. The redeploy this build rode in on also served as
+the persistence test: see the build record — member state did not
+survive it (the known free-tier wound), and the cure is built as
+build .16 (the member vault), awaiting Steven's vault credentials.
+
 THE VOLUMES LAND (build 2026.12.01.14, 2026-12-01): on Steven's
 order ("And the mint too"), tonight's Payhip volumes join this
 shelf — November's five Daily Horror volumes and five Kanawa
