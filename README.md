@@ -79,21 +79,25 @@ embedded in card-type.js were made with fontTools from the
 project's official static TTFs. The 5×7 engine remains in
 server.js only as a fallback should card-type.js fail to load.
 
-WEEKLY CATALOG UPDATE 1 (build 2026.11.30.11, 2026-11-30): THE
+WEEKLY CATALOG UPDATE 1 (builds 2026.11.30.11–.12, 2026-11-30): THE
 FIRST RUN OF THE WEEKLY LAW. Steven's standing order (2026-11-30):
 the catalog recounts against the live Payhip store every week; new
 singles join in release order inside their lines, a month's volume
 follows its singles, and singles AND volumes are limited — numbered
-editions of 100. Six books verified live on Payhip joined this run:
+editions of 100. Seven books verified live on Payhip joined this run:
 What the Silence Filed — Part 1 (xqNYe, Horror #47), Starlight
 Diner Episodes 7–8 (Nx1mk, XhT9D), Velvet After Midnight Episodes
 7–8 (lKpLz, A5NSt), and The Sunday Train (YWMjV, found live on a
-fresh crawl during the recount — it had never been added). Each was
+fresh crawl during the recount — it had never been added). Later
+the same night, What the Silence Filed — Part 2 (HY5Nu, Horror
+#48) joined it — pulled forward from its December 1 staging and
+verified live the hour it published, so The Chain stands complete
+in two parts. Each was
 hashed from its real master on this machine and minted as a 1-of-1
 ORIGINAL with its own true mint date (the seed's new `m` field), so
-the registry stands at 73 originals and 73 numbered editions of 100;
-the catalog stands at 80 (Horror 28, Erotic 29, Starlight 8,
-Velvet 8, Volumes 5, Bundles 2) of 104 in the seed. THE VOLUME
+the registry stands at 74 originals and 74 numbered editions of 100;
+the catalog stands at 81 (Horror 29, Erotic 29, Starlight 8,
+Velvet 8, Volumes 5, Bundles 2) of 105 in the seed. THE VOLUME
 SHOWS ALL THE COVERS: every volume and bundle now displays the
 covers of all the books inside it — a strip on its catalog card and
 an "Inside this volume" gallery on its page — contents taken from
