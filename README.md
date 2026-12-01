@@ -79,6 +79,41 @@ embedded in card-type.js were made with fontTools from the
 project's official static TTFs. The 5×7 engine remains in
 server.js only as a fallback should card-type.js fail to load.
 
+WEEKLY CATALOG UPDATE 1 (build 2026.11.30.11, 2026-11-30): THE
+FIRST RUN OF THE WEEKLY LAW. Steven's standing order (2026-11-30):
+the catalog recounts against the live Payhip store every week; new
+singles join in release order inside their lines, a month's volume
+follows its singles, and singles AND volumes are limited — numbered
+editions of 100. Six books verified live on Payhip joined this run:
+What the Silence Filed — Part 1 (xqNYe, Horror #47), Starlight
+Diner Episodes 7–8 (Nx1mk, XhT9D), Velvet After Midnight Episodes
+7–8 (lKpLz, A5NSt), and The Sunday Train (YWMjV, found live on a
+fresh crawl during the recount — it had never been added). Each was
+hashed from its real master on this machine and minted as a 1-of-1
+ORIGINAL with its own true mint date (the seed's new `m` field), so
+the registry stands at 73 originals and 73 numbered editions of 100;
+the catalog stands at 80 (Horror 28, Erotic 29, Starlight 8,
+Velvet 8, Volumes 5, Bundles 2) of 104 in the seed. THE VOLUME
+SHOWS ALL THE COVERS: every volume and bundle now displays the
+covers of all the books inside it — a strip on its catalog card and
+an "Inside this volume" gallery on its page — contents taken from
+each volume's own blurb, never guessed. Two held books are not
+catalog singles anymore (mJd7l "What the Chalk Remembers", lwKs6
+"One Sandal for the Crossing"); their covers stand in their volumes
+from catalog-data.js alone, and /catcover serves a cover only for a
+standing book or a volume-held one — a removed book's own cover
+still does not serve. THE VOLUME-EDITION GAP, NAMED: no assembled
+single-file volume master exists on record for any of the seven
+volumes/bundles (each download is its books' separate MP3s), so no
+volume Original or edition could be struck — the volumes' pages
+keep reading "Original not yet minted" until an assembled volume
+file exists. Also this run: The Coast That Would Not Close (FqLd6)
+running time corrected to its master's true measured 58:09 (it read
+5:56; its fingerprint and seconds were already right), and the
+fourteen UNVERIFIABLE routes from the Phase 5 audit were re-checked
+— the fetcher still serves only its Oct 29–31 crawls for every one,
+so no fresh verdict could be taken and their marks stand unchanged.
+
 PHASE 7 (build 2026.11.29.7): EVERY COPY SHOWS ITS ORIGINAL — PLUS
 ONE BUTTON LANGUAGE AND EVERY KIND OF STORY. Steven's order: wherever
 a copy is, the minted original is listed beside it. 67 of the 74
