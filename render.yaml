@@ -10,3 +10,7 @@ services:
         sync: false
       - key: MINT_PUBLIC_URL
         sync: false
+      - key: MINT_STATE_TOKEN
+        sync: false
+      - key: MINT_STATE_REPO
+        sync: false

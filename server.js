@@ -15,13 +15,22 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 
-const BUILD = '2026.12.01.15';
-const RELEASE = 'THE MINT \u2014 Audit & Repair (2026-12-01): the withdrawn singles\u2019 copy corrected house-wide \u2014 their records stand in The Mint, which carries the catalog now (Ember\u2019s audiobook side is closed); full audit of the public surface and member flows';
+const BUILD = '2026.12.01.16';
+const RELEASE = 'THE MINT \u2014 The Member Vault (2026-12-01): the cure for the house\u2019s oldest wound, built \u2014 member state and member book files back up to a private vault repo after every change and restore whole at any genesis boot, so members survive redeploys; the vault wakes when Steven sets MINT_STATE_TOKEN in the service environment (see the deck)';
 const PORT = process.env.PORT || 3216;
 const ROOT = __dirname;
 const RUNTIME = process.env.MINT_RUNTIME_DIR || path.join(ROOT, 'data', 'runtime');
 const STATE_FILE = path.join(RUNTIME, 'state.json');
 const FILES_DIR = path.join(RUNTIME, 'files');
+/* The member vault (build .16): backs the member side of the house
+   (state file + member book files) up to a private GitHub repo and
+   restores it whole at a genesis boot, so members survive redeploys
+   on this diskless service. Env-gated on MINT_STATE_TOKEN; with the
+   token unset the vault is off and the house behaves as it always
+   has. See vault.js for the full discipline and the hard rule:
+   member data NEVER enters the public repo or this tree. */
+const vault = require('./vault');
+vault.init({ stateFile: STATE_FILE, runtimeDir: RUNTIME, filesDir: FILES_DIR, getState: () => state });
 const PACKS_DIR = path.join(RUNTIME, 'packs');
 const DAY = 86400000;
 const PUBLIC_BASE = (process.env.MINT_PUBLIC_URL || '').replace(/\/$/, '');
@@ -1024,6 +1033,7 @@ function saveNow() {
   const tmp = STATE_FILE + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(state));
   fs.renameSync(tmp, STATE_FILE);
+  vault.noteDirty();
 }
 
 /* ---------------- receipt chain (SHA-256 hash-linked, the house pattern) ---------------- */
@@ -2013,6 +2023,15 @@ function masterSigninPage() {
 <div class="card"><form onsubmit="return deckIn(this)"><label>Owner member key</label><input name="key" required autocomplete="off"><p><button>Open the deck</button></p><p class="small" id="dMsg"></p></form></div>
 <script>async function deckIn(f){const m=document.getElementById('dMsg');const r=await fetch('/api/signin/key',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:f.key.value})});const j=await r.json().catch(()=>({}));if(!j.ok){m.innerHTML='<span class="err">That key does not open this deck.</span>';return false}location.href='/master';return false}</script>`);
 }
+
+/* The deck's persistence note — worded for the vault's true state,
+   never better than the truth (build .16). */
+function vaultDeckNote() {
+  const st = vault.status();
+  if (st.enabled) return `<p class=\"small\"><b>The member vault is ON.</b> This house still lives on a free, diskless Render service, but the member side no longer dies with the disk: the state file and the member book files are backed up to the house's PRIVATE vault repo after every change (and once more on shutdown), and a genesis boot restores them whole before anything seeds — members, books, listings, sales and the chain survive redeploys. Last backup: ${esc(st.last.state)} ${st.last.at ? '(' + when(st.last.at) + ')' : ''}. The catalog registry below never needed the vault — it is seed-pinned and returns whole on its own. Member data goes ONLY to the private vault repo, never to the public code repo.\</p>`;
+  return `<p class=\"small\"><b>Read this plainly:</b> on a free, diskless Render service the state file and the book files live on an ephemeral disk and a redeploy restarts the house from its seed — owner and settings return (the owner key is pinned by the MINT_OWNER_KEY environment value and reconciled every boot; settings fall back to the house defaults below), but members, books, and the chain begin again from a named genesis receipt. That is the SERUM .11 wound, documented here on day one instead of discovered later — and proven again in the 2026-12-01 audit, when a test member and its queued commission vanished across the .15 redeploy. <b>The cure is built and standing by (build .16 — the member vault):</b> the house already carries the vault code; it wakes the moment MINT_STATE_TOKEN is set in this service's Render environment — a fine-grained GitHub token scoped to the private the-mint-state repo, Contents read &amp; write, nothing else. From that moment every change is backed up to the private vault and any genesis boot restores the member side whole. Until then: download the audit bundle after any day with real mints in it — the bundle is the house's memory, restorable whole.\</p>`;
+}
+
 function masterPage(owner) {
   const cfg = state.config;
   const chain = verifyChain();
@@ -2027,7 +2046,7 @@ function masterPage(owner) {
 <p>Build ${BUILD} · ${esc(RELEASE)} · Chain: ${chain.ok ? '<span class="ok">INTACT</span>' : '<span class="err">BROKEN at #' + chain.breakAt + '</span>'} — ${state.receipts.length} receipts · head <span class="mono">${esc(state.chainHead.slice(0, 16))}…</span> · <a href="/api/master/audit-bundle">Download the audit bundle (full state + chain)</a></p>
 <div class="card"><h2>House state &amp; the persistence truth</h2>
 <p class="small">State file: <span class="mono">${esc(STATE_FILE)}</span> · House seeded: ${state.seededAt ? when(state.seededAt) : 'not yet'} · Members: ${state.members.length} · Books minted: ${state.books.length} · Files on disk: ${fs.existsSync(FILES_DIR) ? fs.readdirSync(FILES_DIR).length : 0}</p>
-<p class="small"><b>Read this plainly:</b> on a free, diskless Render service the state file and the book files live on an ephemeral disk and a redeploy restarts the house from its seed — owner and settings return (the owner key is pinned by the MINT_OWNER_KEY environment value and reconciled every boot; settings fall back to the house defaults below), but members, books, and the chain begin again from a named genesis receipt. That is the SERUM .11 wound, documented here on day one instead of discovered later. The durable cures, when Steven orders them: a paid persistent disk, or the Postgres state path. Until then: download the audit bundle after any day with real mints in it — the bundle is the house's memory, restorable whole.</p></div>
+${vaultDeckNote()}</div>
 <div class="card"><h2>The originals registry (${(state.originals || []).length})</h2>
 <p class="small">Phase 7: every standing catalog book whose real master recording was found on this machine stands here as a minted 1-of-1 ORIGINAL, owner Steven E. Hall — fingerprints computed from the master files on 2026-11-29 and pinned in the boot seed, so the registry restores whole after every reseed. Books with no single master file (the volumes, bundles and box sets — every assembly whose download is its books' separate files) carry no fingerprint and read "Original not yet minted" on their pages. Each catalog page shows its original; verify any fingerprint at <a href="/verify">Verify a Mint</a>.</p></div>
 <div class="card"><h2>Numbered editions — the stamp desk (${(state.editions || []).length})</h2>
@@ -2242,7 +2261,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/version' && req.method === 'GET') {
       const chain = verifyChain();
-      return sendJson(res, 200, { ok: true, build: BUILD, release: RELEASE, chain: { ok: chain.ok, receipts: state.receipts.length }, counts: counts(), testMode: state.config.testMode });
+      return sendJson(res, 200, { ok: true, build: BUILD, release: RELEASE, chain: { ok: chain.ok, receipts: state.receipts.length }, counts: counts(), testMode: state.config.testMode, vault: { enabled: vault.enabled(), restored: vault.status().restored, lastBackup: vault.status().last.state, lastBackupAt: vault.status().last.at || null } });
     }
     /* ----- member pages ----- */
     if (p === '/make' && req.method === 'GET') return send(res, 200, 'text/html', makerPage(sessionMember(req), u.searchParams.get('genre') || ''));
@@ -2797,6 +2816,18 @@ function bootSeed() {
   saveNow();
 }
 
-loadState();
-bootSeed();
-server.listen(PORT, () => console.log('THE MINT build ' + BUILD + ' listening on ' + PORT + ' · members ' + state.members.length + ' · receipts ' + state.receipts.length + ' · chain ' + (verifyChain().ok ? 'INTACT' : 'BROKEN')));
+/* Boot: the vault gets first look at a wiped disk — if it holds a
+   backup, the state file (and member files) are restored BEFORE
+   loadState reads anything, and the house wakes with its members
+   whole. With the vault off this is the boot it always was. */
+(async () => {
+  try { await vault.restore(); } catch (e) { console.error('[vault] restore threw:', (e && e.message) || e); }
+  loadState();
+  bootSeed();
+  vault.start();
+  server.listen(PORT, () => console.log('THE MINT build ' + BUILD + ' listening on ' + PORT + ' · members ' + state.members.length + ' · receipts ' + state.receipts.length + ' · chain ' + (verifyChain().ok ? 'INTACT' : 'BROKEN')));
+})();
+process.on('SIGTERM', async () => {
+  try { await vault.finalBackup(10000); } catch (e) { /* exit regardless */ }
+  process.exit(0);
+});

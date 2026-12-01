@@ -29,6 +29,31 @@ fence: member books are INDIVIDUAL Payhip products only — never inside
 any Payhip subscription/membership/pass (those carry Steven's catalog
 only).
 
+THE MEMBER VAULT (build 2026.12.01.16, 2026-12-01): the cure for
+the house's oldest wound, built on Steven's audit order. The .15
+redeploy proved the wound once more, on the record: a test member
+with a queued commission stood on the live house before the push
+(members 1) and was gone after it (members 0; its key and password
+both refused). The vault (vault.js, the Velvet Reel's pattern
+widened to the whole member side) backs the state file and every
+member book/copy file up to a PRIVATE GitHub repo after every
+change — debounced, with a shutdown backup on SIGTERM — and a
+genesis boot restores them whole before anything seeds, so
+members, books, listings, sales and the chain survive redeploys.
+Member data goes ONLY to the private vault repo, never to this
+public repo. The vault is env-gated: it wakes when
+MINT_STATE_TOKEN is set in this service's Render environment (a
+fine-grained GitHub token scoped to the private the-mint-state
+repo, Contents read & write, nothing else; MINT_STATE_REPO may
+override the repo name). Until Steven sets it, /api/version
+reports vault.enabled: false and the house behaves exactly as
+before — the deck's persistence note says all of this plainly, in
+both states. Proven locally end to end before shipping: against a
+stub GitHub Contents API over real HTTP, a member + commissioned,
+delivered, listed book survived a full runtime-dir wipe and
+restored whole (signin, library, streaming audio hashing to the
+mint fingerprint, listing, chain intact).
+
 AUDIT & REPAIR (build 2026.12.01.15, 2026-12-01): on Steven's order
 ("make sure that the mint works correctly... test everything out"),
 a full audit of the public surface and member flows ran against the
