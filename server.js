@@ -15,7 +15,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 
-const BUILD = '2026.12.01.17';
+const BUILD = '2026.12.01.18';
 const RELEASE = 'THE MINT \u2014 The Member Vault (2026-12-01): the cure for the house\u2019s oldest wound, built \u2014 member state and member book files back up to a private vault repo after every change and restore whole at any genesis boot, so members survive redeploys; the vault wakes when Steven sets MINT_STATE_TOKEN in the service environment (see the deck)';
 const PORT = process.env.PORT || 3216;
 const ROOT = __dirname;
@@ -89,8 +89,11 @@ const FLAGSHIP_CATALOG = FLAGSHIP_CATALOG_SEED.filter(c => !c.audit || (c.audit.
    singles carried no promo link; their Payhip pages were deleted on
    2026-12-01 (store 230 \u2192 213) and they are marked REMOVED here in
    the same audit-mark pattern as Phase 5: off the shelf, out of the
-   sections and search, their /catalog and /catcover routes answer
-   404, and the seed keeps their full record. Their minted Originals
+   sections and search, their /catalog routes answer 404, and the
+   seed keeps their full record. (Their covers still serve from
+   /catcover when a standing volume's gallery shows them — Steven's
+   volume-covers law, 2026-12-01, build .18: a volume shows every
+   cover it holds; the single's own page stays withdrawn.) Their minted Originals
    and numbered editions STAY on the registry \u2014 withdrawing a book
    from sale does not unmint it \u2014 but their /verify, card, and
    edition surfaces no longer link to the withdrawn catalog page or
@@ -894,6 +897,18 @@ const VOLUME_CONTENTS = {
 };
 const VOLUME_ONLY_TITLES = { "mJd7l": "What the Chalk Remembers", "lwKs6": "One Sandal for the Crossing", "StWeD": "The Beat She Kept Under the Floor", "pLkfU": "The Lullaby She Kept From Ending", "8es6H": "The Hour She Stopped Listening", "VXElQ": "The Murmur She Would Not Name", "qgfWM": "Where the Toro Warms", "lJBeV": "Seven Miles Inland", "oyPVF": "The Light He Promised to Keep", "MpTV9": "What Grew When She Named It", "IxE50": "More or Less", "ivH6t": "The Balance She Struck", "J1mVI": "The Name She Left Delayed", "qUi7u": "Unclaimed", "hollow-tithe": "The Hollow Tithe — Author's Edition", "DntoX": "Do Not Stir" };
 function volumeContents(c) { return VOLUME_CONTENTS[c.code] || null; }
+/* VOLUME COVERS — ALL OF THEM, ALWAYS (Steven's law, 2026-12-01, after
+   his phone screenshot caught broken slots in the Kanawa V1 gallery):
+   wherever a volume is presented it shows EVERY cover it holds, and
+   each one actually loads. A withdrawn single keeps its cover inside
+   a standing volume — the volume is sold as holding that book — while
+   its own catalog page stays withdrawn (404, unlinked, unsearchable).
+   So /catcover serves any code a standing assembly holds. Before this
+   build the route served only standing codes + volume-only titles,
+   and 38 member covers (withdrawn singles, the dead October books,
+   the Chain parts, pulled musical episodes) answered 404 inside
+   their own volumes' galleries. */
+const VOLUME_MEMBER_CODES = new Set(Object.values(VOLUME_CONTENTS).flat());
 function contentTitle(code) { if (VOLUME_ONLY_TITLES[code]) return VOLUME_ONLY_TITLES[code]; const e = FLAGSHIP_CATALOG_SEED.find(x => x.code === code); return e ? e.title : code; }
 function contentCoverImg(code, cls) {
   if ((CATALOG_DATA[code] || {}).img) return `<img class="${cls || 'coverimg'}" src="/catcover/${code}" alt="Cover of ${esc(contentTitle(code))}" loading="lazy">`;
@@ -2253,7 +2268,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (p.startsWith('/catcover/') && req.method === 'GET') {
       const cc = p.slice('/catcover/'.length);
-      if (!FLAGSHIP_CATALOG.some(x => x.code === cc) && !VOLUME_ONLY_TITLES[cc]) return send(res, 404, 'text/plain', 'No cover on record for that book.');
+      if (!FLAGSHIP_CATALOG.some(x => x.code === cc) && !VOLUME_ONLY_TITLES[cc] && !VOLUME_MEMBER_CODES.has(cc)) return send(res, 404, 'text/plain', 'No cover on record for that book.');
       const buf = catalogCoverBuffer(cc);
       if (!buf) return send(res, 404, 'text/plain', 'No cover on record for that book.');
       res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400', 'Content-Length': buf.length });

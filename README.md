@@ -29,6 +29,25 @@ fence: member books are INDIVIDUAL Payhip products only — never inside
 any Payhip subscription/membership/pass (those carry Steven's catalog
 only).
 
+VOLUME COVERS — ALL OF THEM, ALWAYS (build 2026.12.01.18,
+2026-12-01): Steven's phone screenshot caught broken cover slots
+in the Kanawa V1 gallery ("Nine Covers" and the fifth slot
+rendering empty) and his order followed: a volume shows EVERY
+cover it holds, complete and actually loading, wherever it is
+presented. The defect: /catcover served only standing codes and
+volume-only titles, so 38 member covers — withdrawn November
+singles, the dead October books inside the October and Lady's
+Feet volumes, the Chain parts inside their bundle, pulled
+musical episodes inside the box sets — answered 404 inside their
+own volumes' galleries while the volume is sold as holding those
+books. The route now also serves any code a standing assembly
+holds (VOLUME_MEMBER_CODES). A withdrawn single's own catalog
+page stays withdrawn — 404, unlinked, unsearchable; only its
+cover art serves, inside the standing volume that holds it. The
+proof suite now sweeps all 25 assemblies: every gallery renders
+every member cover (113) and every cover loads as a JPEG.
+Proofs: 275 passed, 0 failed.
+
 EVERYTHING MINTED (build 2026.12.01.17, 2026-12-01): Steven's order
 that day — "Make everything on the mint be minted." The registry
 is complete: 104 Originals, 105 editions, and every one of the 84
