@@ -29,7 +29,7 @@ fence: member books are INDIVIDUAL Payhip products only — never inside
 any Payhip subscription/membership/pass (those carry Steven's catalog
 only).
 
-PUSH-BUTTON SIGN-IN (build 2026.12.02.23, 2026-12-01): the
+PUSH-BUTTON SIGN-IN (build 2026.12.01.22, 2026-12-01): the
 sign-in standard Steven ordered — nobody is expected to
 remember a member key. The sign-in card headlines Face ID /
 passkey at the Gatekeeper (one tap, then this device is simply
@@ -448,3 +448,14 @@ State: `data/runtime/state.json` (+ book files under `data/runtime/files/`).
 On a diskless host a redeploy re-seeds owner + settings; members/books/chain
 restart from a named genesis. The Command Deck carries an audit-bundle
 export — the house's restorable memory. See the deck for the full truth.
+
+NO-KEY STANDARD COMPLETED (build 2026.12.02.23, 2026-12-02): the
+"Lost access? Use your member key" form is REMOVED entirely — no
+member-key field stands on any Mint surface. Lost access is now
+formless honest copy: the recovery key stands on the member's
+record as the identifier the keeper verifies for a deck-assisted
+restore; an email reset joins it when the house mail is set up.
+The sign-in card's hub button carries Steven's named label,
+"Sign in with Face ID". The /api/signin/key endpoint and the
+owner Command Deck door stand (no member surface points at them),
+as on the hub.
