@@ -29,7 +29,7 @@ fence: member books are INDIVIDUAL Payhip products only — never inside
 any Payhip subscription/membership/pass (those carry Steven's catalog
 only).
 
-PUSH-BUTTON SIGN-IN (build 2026.12.01.22, 2026-12-01): the
+PUSH-BUTTON SIGN-IN (build 2026.12.02.23, 2026-12-01): the
 sign-in standard Steven ordered — nobody is expected to
 remember a member key. The sign-in card headlines Face ID /
 passkey at the Gatekeeper (one tap, then this device is simply

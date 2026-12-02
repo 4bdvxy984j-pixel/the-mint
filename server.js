@@ -15,7 +15,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 
-const BUILD = '2026.12.01.22';
+const BUILD = '2026.12.02.23';
 const RELEASE = 'THE MINT \u2014 The membership pass (2026-12-01): the one Gatekeeper membership now reaches this house \u2014 sign-in and join relay server-to-server to the hub, the device cookie lands members here already signed in, the monthly allotment reads its multiplier live from the hub terms, the standing door answers the hub, and a recorded volume sale mints the buyer a copy of the volume plus a copy of every book inside it. Inert until GK_MEMBERSHIP_SECRET stands in this service\u2019s environment; the house\u2019s own doors work exactly as before until then. The Mint\u2019s payments stay its own, untouched by this pass.';
 const PORT = process.env.PORT || 3216;
 const ROOT = __dirname;
@@ -1584,15 +1584,13 @@ ${gkArmedCached() ? '<p class="small">Joining here mints the <b>one membership</
 <p class="small">You will not need to remember a key to get in: this device remembers you, and Face ID at the Gatekeeper makes any new device one tap. A personal <b>recovery key</b> is minted when you join — shown once — for the day you are locked out of everything else.</p></div>
 <div class="card" id="signin"><h2>Sign in</h2>
 ${gkArmedCached() ? '<p class="small">Your Gatekeeper membership signs you in here too.</p>' : ''}
-<p><a class="btn" href="${GK_HUB_URL}/__gk/home">Sign in with Face ID / passkey</a></p>
+<p><a class="btn" href="${GK_HUB_URL}/__gk/home">Sign in with Face ID</a></p>
 <p class="small">One tap at the Gatekeeper — then every house is open on this device. Or sign in here with email + password:</p>
 <form onsubmit="return signInPw(this)"><label>Email</label><input name="email" type="email" required>
 <label>Password</label><input name="password" type="password" required>
 <p><button>Sign in</button></p><p class="small" id="pwMsg"></p></form>
-<details><summary class="small">Lost access? Use your member key</summary>
-<p class="small">Your member key is your recovery way in — for the day the device and the password both fail you. It is not the everyday door.</p>
-<form onsubmit="return signInKey(this)"><label>Member key</label><input name="key" required autocomplete="off">
-<p><button class="ghost">Sign in with key</button></p><p class="small" id="keyMsg"></p></form></details></div>
+<details><summary class="small">Lost access?</summary>
+<p class="small">There is no key form here — nobody types a key to get in. Your recovery key stands on your record as your identifier (its ID shows on your profile): if this device and your password both fail you, the keeper verifies it is you from that key and restores you from the deck. When the house mail is set up, a password reset by email will stand here too — until then, nothing here pretends otherwise.</p></details></div>
 <script>
 async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});return{st:r.status,j:await r.json().catch(()=>({}))}}
 async function joinUp(f){const m=document.getElementById('joinMsg');const{st,j}=await post('/api/signup',{name:f.name.value,email:f.email.value,password:f.password.value});
@@ -1600,8 +1598,6 @@ async function joinUp(f){const m=document.getElementById('joinMsg');const{st,j}=
  if(j.gkLand){m.innerHTML='<span class="ok">Your one membership is minted at the Gatekeeper. Taking you there for one moment to plant your sign-in on this device…</span>';setTimeout(()=>location.href=j.gkLand,900);return false}
  m.innerHTML='<span class="ok">You are in — this device remembers you now. Your recovery key, shown once, for the day you are locked out of everything else:</span><br><span class="mono">'+j.keyValue+'</span><br><span class="small">Taking you to your library…</span>';setTimeout(()=>location.href='/profile',1800);return false}
 async function signInPw(f){const m=document.getElementById('pwMsg');const{j}=await post('/api/signin/password',{email:f.email.value,password:f.password.value});
- if(!j.ok){m.innerHTML='<span class="err">'+(j.error||'Sign-in failed.')+'</span>';return false} location.href=j.gkLand||'/profile';return false}
-async function signInKey(f){const m=document.getElementById('keyMsg');const{j}=await post('/api/signin/key',{key:f.key.value});
  if(!j.ok){m.innerHTML='<span class="err">'+(j.error||'Sign-in failed.')+'</span>';return false} location.href=j.gkLand||'/profile';return false}
 </script>`);
 }
@@ -1815,7 +1811,7 @@ function makerPage(member, preGenre) {
 </div>
 <div class="desk"><div class="card deskform">${makerDeskFields(' disabled', cfg)}${fenceBox}
 <p class="submitrow"><a class="btn bigcta" style="margin-top:0" href="/#join">Join the foundry</a> <a class="btn ghost" href="/#signin">Sign in</a></p>
-<p class="small">Joining mints your personal member key and brings your first month of credits. ${cfg.testMode ? 'In test mode, joining costs nothing today and credits are granted free.' : 'Membership is ' + money(cfg.membershipPriceCents) + ' a month, paid through PayPal.'}</p></div>
+<p class="small">Joining mints your personal recovery key — shown once, never a sign-in — and brings your first month of credits. ${cfg.testMode ? 'In test mode, joining costs nothing today and credits are granted free.' : 'Membership is ' + money(cfg.membershipPriceCents) + ' a month, paid through PayPal.'}</p></div>
 <aside class="slip"><h3>How a commission runs</h3>
 <p class="small">You describe the book in five easy steps. The foundry writes and voices it to order — a real commission in a real queue: <i>Queued → In production → Delivered</i>, and the status shown is always the true one. On delivery it is minted 1 of 1 in your name — a one-of-one certificate with your name on it — and lands in your library. List it in the store if you like: on a sale you earn ${cfg.splitPercent}% of what actually lands, after fees.</p>
 <h3 style="margin-top:16px">The cost, plainly</h3>${makerCostsTable(cfg)}
@@ -1973,7 +1969,7 @@ ${creditTrail.length ? `<div class="card"><table><tr><th>When</th><th>Movement</
 <p><button class="ghost">Save profile</button></p><p class="small" id="pfMsg"></p></form></div>
 ${member.gkHubId ? `<div class="card"><h2>Signing out</h2><p class="small">Signing out here ends your Mint session on this device only — your other houses stay as they are. To sign a whole device out of every house at once, use your profile at the Gatekeeper, where your devices are listed by name.</p></div>` : ''}
 <div class="card"><h2>Account</h2><form onsubmit="return setPw(this)"><label>Change password</label><input name="password" type="password" minlength="8" required><p><button class="ghost">Set new password</button></p><p class="small" id="pwMsg2"></p></form>
-<p class="small">Your member key (ID ${esc(member.keyId)}) remains your recovery way in — the key itself was shown once, at joining.</p></div>
+<p class="small">Your recovery key (ID ${esc(member.keyId)}) stands on your record as your recovery identifier — it is never typed into a form; the key itself was shown once, at joining.</p></div>
 <script>
 async function setPw(f){const pw=f.password.value;const r=await fetch('/api/password/set',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});const j=await r.json().catch(()=>({}));alert(j.ok?'Password set.':(j.error||'Could not set password.'));if(j.ok)location.reload();return false}
 async function saveProfile(f){const m=document.getElementById('pfMsg');let photoB64='';const inp=document.getElementById('pfPhoto');
