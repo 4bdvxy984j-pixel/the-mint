@@ -15,7 +15,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 
-const BUILD = '2026.12.02.23';
+const BUILD = '2026.12.02.24';
 const RELEASE = 'THE MINT \u2014 The membership pass (2026-12-01): the one Gatekeeper membership now reaches this house \u2014 sign-in and join relay server-to-server to the hub, the device cookie lands members here already signed in, the monthly allotment reads its multiplier live from the hub terms, the standing door answers the hub, and a recorded volume sale mints the buyer a copy of the volume plus a copy of every book inside it. Inert until GK_MEMBERSHIP_SECRET stands in this service\u2019s environment; the house\u2019s own doors work exactly as before until then. The Mint\u2019s payments stay its own, untouched by this pass.';
 const PORT = process.env.PORT || 3216;
 const ROOT = __dirname;
@@ -35,7 +35,7 @@ const PACKS_DIR = path.join(RUNTIME, 'packs');
 const DAY = 86400000;
 const PUBLIC_BASE = (process.env.MINT_PUBLIC_URL || '').replace(/\/$/, '');
 const OWNER_EMAIL = process.env.MINT_OWNER_EMAIL || 'stevenh18818@gmail.com';
-const OWNER_NAME = process.env.MINT_OWNER_NAME || 'Steven Hall';
+const OWNER_NAME = process.env.MINT_OWNER_NAME || 'Steven E. Hall';
 
 /* ---------------- flagship: Steven E. Hall, founding author ----------------
    Seeded at boot from these constants (never from member state), so the

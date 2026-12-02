@@ -459,3 +459,13 @@ The sign-in card's hub button carries Steven's named label,
 "Sign in with Face ID". The /api/signin/key endpoint and the
 owner Command Deck door stand (no member surface points at them),
 as on the hub.
+
+OWNER NAME (build 2026.12.02.24, 2026-12-02): the OWNER_NAME
+default now reads "Steven E. Hall" — Steven's order that
+everything in the Mint stand in his account name. The audit
+behind it: every live attribution already read "Steven E. Hall"
+(catalog + flagship store, the originals registry, editions and
+their claimed copies, the minted book and the Community Shelf,
+/creators) because the boot tie forces the owner record's name
+to FLAGSHIP_NAME on every boot; this change removes the one
+stale default so a genesis birth is right before the tie runs.
