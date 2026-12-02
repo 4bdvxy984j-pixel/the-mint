@@ -29,6 +29,18 @@ fence: member books are INDIVIDUAL Payhip products only — never inside
 any Payhip subscription/membership/pass (those carry Steven's catalog
 only).
 
+MY MEMBERSHIP (build 2026.12.01.21, 2026-12-01): the standard
+My Membership button stands in the nav on every page — signed
+out it leads to the Gatekeeper sign-in, signed in to the
+member's master profile. A hub member arriving with no standing
+here is shown the house rules once, before entry: the rules are
+read signed from the hub's registry, with this house's own words
+as the fallback; the Mint has no priced pass, so its panel is
+rules + Enter, stated plainly. The owner record's email is
+re-tied to the Gatekeeper account email at every boot, so the
+owner's hub arrival lands on his owner record — no duplicate
+member is ever minted for him, and no credential is touched.
+
 THE MEMBERSHIP PASS (build 2026.12.01.20, 2026-12-01): the one
 Gatekeeper membership reaches The Mint, last of the houses, in
 the same shape its siblings carry. While GK_MEMBERSHIP_SECRET
