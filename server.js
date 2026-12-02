@@ -15,7 +15,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 
-const BUILD = '2026.12.01.20';
+const BUILD = '2026.12.01.21';
 const RELEASE = 'THE MINT \u2014 The membership pass (2026-12-01): the one Gatekeeper membership now reaches this house \u2014 sign-in and join relay server-to-server to the hub, the device cookie lands members here already signed in, the monthly allotment reads its multiplier live from the hub terms, the standing door answers the hub, and a recorded volume sale mints the buyer a copy of the volume plus a copy of every book inside it. Inert until GK_MEMBERSHIP_SECRET stands in this service\u2019s environment; the house\u2019s own doors work exactly as before until then. The Mint\u2019s payments stay its own, untouched by this pass.';
 const PORT = process.env.PORT || 3216;
 const ROOT = __dirname;
@@ -1491,8 +1491,8 @@ footer{margin-top:44px;border-top:1px solid var(--line);background:linear-gradie
 `;
 function layout(title, member, body) {
   const nav = member
-    ? `<a href="/store">The Store</a><a class="makerlink" href="/make">The Maker</a><a href="/creators">Creators</a><a href="/profile">My Library</a><a href="/verify">Verify a Mint</a>${member.role === 'owner' ? '<a href="/master">Command Deck</a>' : ''}<a href="#" onclick="fetch('/api/signout',{method:'POST'}).then(()=>location.href='/')">Sign out (${esc(member.name)})</a>`
-    : `<a href="/store">The Store</a><a class="makerlink" href="/make">The Maker</a><a href="/creators">Creators</a><a href="/verify">Verify a Mint</a><a href="/#signin">Sign in</a><a href="/#join">Join</a>`;
+    ? `<a href="/store">The Store</a><a class="makerlink" href="/make">The Maker</a><a href="/creators">Creators</a><a href="/profile">My Library</a><a href="/verify">Verify a Mint</a><a href="${GK_HUB_URL}/__gk/me">My Membership</a>${member.role === 'owner' ? '<a href="/master">Command Deck</a>' : ''}<a href="#" onclick="fetch('/api/signout',{method:'POST'}).then(()=>location.href='/')">Sign out (${esc(member.name)})</a>`
+    : `<a href="/store">The Store</a><a class="makerlink" href="/make">The Maker</a><a href="/creators">Creators</a><a href="/verify">Verify a Mint</a><a href="${GK_HUB_URL}/__gk/home">My Membership</a><a href="/#signin">Sign in</a><a href="/#join">Join</a>`;
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} — THE MINT</title><style>${CSS}</style></head><body>
 <header class="top"><div class="wrap"><a class="brand" href="/">THE MINT</a><nav>${nav}</nav></div></header>
@@ -2339,6 +2339,47 @@ async function gkTerms() {
   return gkTermsCache;
 }
 function gkArmedCached() { return !!gkSecret() && gkTermsCache.armed; }
+/* MY MEMBERSHIP — FIRST-VISIT PANEL (Phase 2E, build .21): the
+   house's rules live at the hub (one registry, every house) and
+   are read signed from its rules door; this house's own words
+   stand as the fallback when the hub cannot be reached, so the
+   panel never renders empty. The Mint has no priced pass of its
+   own — its panel is rules + Enter, stated plainly. */
+const GK_RULES_FALLBACK = {
+  rules: [
+    'The Mint makes audiobooks — commissions in the Maker, minted books in the Store.',
+    'Every book here is minted: a one-of-one Original and a numbered edition of 100, on this house\u2019s own ledger.',
+    'Members get a monthly commission allotment — free members \u00d71, paid members \u00d710 — read live from the Gatekeeper, never guessed here.',
+    'Creators keep 50% of every Community Shelf sale of their work, tracked on the chain.',
+    'The Mint\u2019s own payments stay with the Mint (its store runs on Payhip). Your Gatekeeper membership is your key here, not your wallet.'
+  ],
+  pass: null
+};
+let gkRulesCache = { at: 0, data: null };
+async function gkHouseRules() {
+  if (gkSecret() && Date.now() - gkRulesCache.at >= 300000) {
+    try {
+      const r = await gkFetch('/__gk/api/membership/house-rules?house=' + GK_HOUSE_ID, { headers: { 'x-gk-house-secret': gkSecret() } });
+      const j = await r.json().catch(() => null);
+      if (j && j.ok && gkAnswerTrusted(j) && Array.isArray(j.rules) && j.rules.length) gkRulesCache = { at: Date.now(), data: { rules: j.rules.map(x => String(x).slice(0, 300)), pass: j.pass || null } };
+      else gkRulesCache.at = Date.now();
+    } catch (e) { gkRulesCache.at = Date.now(); }
+  }
+  return gkRulesCache.data || GK_RULES_FALLBACK;
+}
+function rulesPanelPage(member, rulesData, to) {
+  const dest = (to && to.startsWith('/') && !to.startsWith('//')) ? to : '/';
+  const passBlock = rulesData.pass
+    ? `<div class="card"><h2 style="margin-top:0">This house's pass — ${esc(rulesData.pass.name)}</h2><p>${esc(rulesData.pass.blurb || '')}</p><p><b>${rulesData.pass.priceCents ? money(rulesData.pass.priceCents) + (rulesData.pass.per || '') : 'Price at the house\u2019s own door'}</b></p><p class="small">Passes are bought through the Gatekeeper checkout — the hub is the houses' one cashier. Checkout opens the moment PayPal is connected at the hub; until then this house shows its pass honestly and takes no money for it.</p></div>`
+    : '';
+  return layout('Welcome to the Mint', member, `<h1>Welcome to the Mint</h1>
+<p class="small">First visit on your one membership — before you enter, the house rules, the same for every member:</p>
+<div class="card"><ul>${rulesData.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>
+${passBlock}
+<form onsubmit="return rulesSeen(this)"><input type="hidden" name="to" value="${esc(dest)}"><p><button>Enter the Mint</button></p></form>
+<script>async function rulesSeen(f){const to=f.to.value||'/';try{await fetch('/api/rules/seen',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({to})});}catch(e){}location.href=to;return false}</script>
+<p class="small">Your membership itself lives at the Gatekeeper — <a href="${GK_HUB_URL}/__gk/me">My Membership</a> shows everything you belong to, in every house.</p>`);
+}
 /* The auth relay: this house never checks a hub password — it
    relays the credential server-to-server and trusts only the
    hub's signed answer. */
@@ -2467,7 +2508,14 @@ async function gkGate(req, res, u) {
           maybeMonthlyGrant(m);
           const tok = startSession(m.id, { deviceId: pl.device });
           cookies.push(sessionCookie(tok));
-          gkRedirect(res, dest, cookies);
+          /* First visit on the one membership (Phase 2E): a member
+             with no standing here yet is shown the house rules
+             before entry — once, marked on their link record. A
+             member who already holds standing in this house (a
+             book, a copy, a commission) is never panelled. */
+          const hasStanding = state.books.some(b => b.ownerId === m.id) || state.orders.some(o => o.memberId === m.id) || (state.editions || []).some(e => (e.copies || []).some(c => c.ownerId === m.id));
+          const dest2 = (pl.first && !m.gkPanelSeen && !hasStanding) ? '/welcome?to=' + encodeURIComponent(dest) : dest;
+          gkRedirect(res, dest2, cookies);
           return true;
         }
       }
@@ -2520,6 +2568,13 @@ const server = http.createServer(async (req, res) => {
     if (await gkGate(req, res, u)) return;
     /* ----- public pages ----- */
     if (p === '/' && req.method === 'GET') return send(res, 200, 'text/html', frontDoor(sessionMember(req)));
+    if (p === '/welcome' && req.method === 'GET') {
+      const m = sessionMember(req);
+      if (!m) return gkRedirect(res, '/', []);
+      if (!m.gkHubId || m.gkPanelSeen) return gkRedirect(res, '/', []);
+      const rd = await gkHouseRules();
+      return send(res, 200, 'text/html', rulesPanelPage(m, rd, u.searchParams.get('to') || '/'));
+    }
     if (p === '/search' && req.method === 'GET') return send(res, 200, 'text/html', searchPage(sessionMember(req), u.searchParams.get('q') || '', u.searchParams.get('theme') || '', u.searchParams.get('sort') || ''));
     if (p === '/store' && req.method === 'GET') return send(res, 200, 'text/html', storePage(sessionMember(req), u.searchParams.get('q') || ''));
     if (p === '/creators' && req.method === 'GET') return send(res, 200, 'text/html', creatorsIndex(sessionMember(req)));
@@ -2748,6 +2803,12 @@ const server = http.createServer(async (req, res) => {
       maybeMonthlyGrant(m);
       const token = startSession(m.id);
       return sendJson(res, 200, { ok: true, promptPassword: !m.password }, { 'Set-Cookie': sessionCookie(token) });
+    }
+    if (p === '/api/rules/seen' && req.method === 'POST') {
+      const m = sessionMember(req);
+      if (!m) return sendJson(res, 401, { ok: false, error: 'Sign in first.' });
+      if (!m.gkPanelSeen) { m.gkPanelSeen = true; save(); }
+      return sendJson(res, 200, { ok: true });
     }
     if (p === '/api/signout' && req.method === 'POST') {
       const cookie = (req.headers.cookie || '').split(';').map(s => s.trim()).find(s => s.startsWith('mint_session='));
@@ -3232,7 +3293,7 @@ function bootSeed() {
     state.originals = buildOriginals();
     if (state.seededAt) { receipt('originals-seeded', { count: state.originals.length, restored: true, note: 'The catalog originals registry restored whole from the pinned seed (Phase 7).' }); restoreEditions(existingOwner); saveNow(); return; }
   }
-  if (state.seededAt) { if (existingOwner) { restorePinnedBooks(existingOwner); restoreEditions(existingOwner); } saveNow(); return; }
+  if (state.seededAt) { if (existingOwner) { if (existingOwner.email !== OWNER_EMAIL) { existingOwner.email = OWNER_EMAIL; receipt('owner-email-tied', { member: existingOwner.id, note: 'The owner record\u2019s email re-tied to the Gatekeeper account email so the hub arrival lands on the owner record.' }); } restorePinnedBooks(existingOwner); restoreEditions(existingOwner); } saveNow(); return; }
   let owner = existingOwner;
   if (!owner) {
     if (envKey) {
@@ -3247,6 +3308,13 @@ function bootSeed() {
     receipt('member-born', { member: owner.id, keyId: owner.keyId, role: 'owner' });
   }
   owner.name = FLAGSHIP_NAME; owner.slug = FLAGSHIP_SLUG; owner.bio = FLAGSHIP_BIO;
+  /* The owner's house identity is tied to his Gatekeeper account
+     email (build .21): the membership pass links a hub arrival to
+     a house record BY EMAIL, so the owner record must carry that
+     email on every boot — if a restored state ever drifted, the
+     tie is re-struck here, and his one hub sign-in is his Mint
+     owner sign-in. No credential is touched by this line. */
+  if (owner.email !== OWNER_EMAIL) { owner.email = OWNER_EMAIL; receipt('owner-email-tied', { member: owner.id, note: 'The owner record\u2019s email re-tied to the Gatekeeper account email so the hub arrival lands on the owner record.' }); }
   receipt('house-seeded', { owner: owner.keyId, note: 'THE MINT opened. Settings at house defaults; membership in test mode until Steven sets the price and PayPal is live.' });
   receipt('flagship-seeded', { slug: FLAGSHIP_SLUG, name: FLAGSHIP_NAME, catalog: FLAGSHIP_CATALOG.length, note: "Steven E. Hall's flagship profile + catalog seed — boot-pinned, returns whole after any genesis reseed. Catalog lists only books whose Payhip URL is on record." });
   restorePinnedBooks(owner);
