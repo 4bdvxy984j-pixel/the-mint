@@ -29,6 +29,18 @@ fence: member books are INDIVIDUAL Payhip products only — never inside
 any Payhip subscription/membership/pass (those carry Steven's catalog
 only).
 
+PUSH-BUTTON SIGN-IN (build 2026.12.01.22, 2026-12-01): the
+sign-in standard Steven ordered — nobody is expected to
+remember a member key. The sign-in card headlines Face ID /
+passkey at the Gatekeeper (one tap, then this device is simply
+in), email + password stands second, and the member key is
+RECOVERY ONLY: its form lives behind "Lost access? Use your
+member key", its join-time showing is framed as a recovery key,
+and after a join or first sign-in a hub-linked member is
+offered the one-tap nudge ("Make this device one-tap") with a
+dismissal that sticks. Keys still mint, still work, still
+re-mint on revocation — they are just never the front door.
+
 MY MEMBERSHIP (build 2026.12.01.21, 2026-12-01): the standard
 My Membership button stands in the nav on every page — signed
 out it leads to the Gatekeeper sign-in, signed in to the

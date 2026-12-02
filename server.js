@@ -15,7 +15,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 
-const BUILD = '2026.12.01.21';
+const BUILD = '2026.12.01.22';
 const RELEASE = 'THE MINT \u2014 The membership pass (2026-12-01): the one Gatekeeper membership now reaches this house \u2014 sign-in and join relay server-to-server to the hub, the device cookie lands members here already signed in, the monthly allotment reads its multiplier live from the hub terms, the standing door answers the hub, and a recorded volume sale mints the buyer a copy of the volume plus a copy of every book inside it. Inert until GK_MEMBERSHIP_SECRET stands in this service\u2019s environment; the house\u2019s own doors work exactly as before until then. The Mint\u2019s payments stay its own, untouched by this pass.';
 const PORT = process.env.PORT || 3216;
 const ROOT = __dirname;
@@ -1516,6 +1516,18 @@ function counts() {
     sales: state.counters.salesCompleted
   };
 }
+/* PUSH-BUTTON STANDARD — THE ONE-TAP NUDGE (Phase 2F, build .22):
+   after a join or a first sign-in on a new device, a hub-linked
+   member is offered Face ID setup once — the registration itself
+   is the member's own tap, at the hub, with their own face on
+   their own device; the house only presents the offer, with a
+   plain dismissal that sticks. */
+function tapNudgeCard(member) {
+  if (!member || !member.gkHubId || member.gkTapNudgeSeen) return '';
+  return `<div class="card"><h2 style="margin-top:0">Make this device one-tap</h2>
+<p class="small">Set up Face ID / a passkey once at your membership home, and from then on every Hallsenterprise house is one tap — no password to type, no key to remember.</p>
+<p><a class="btn" href="${GK_HUB_URL}/__gk/me">Set up Face ID at the Gatekeeper</a> <button class="ghost" onclick="fetch('/api/nudge/seen',{method:'POST'}).then(()=>location.reload())">Not now</button></p></div>`;
+}
 function frontDoor(member) {
   const c = counts();
   const cfg = state.config;
@@ -1525,6 +1537,7 @@ function frontDoor(member) {
     ? `<p><span class="badge">TEST MODE</span> Membership is running in test mode: joining costs nothing today and credits are granted free while the foundry is proven. The monthly price will be set by the house before any charge ever exists — nothing is billed by this page.</p>`
     : `<p>Membership is <b>${money(cfg.membershipPriceCents)} a month</b>, paid through PayPal, and brings <b>${cfg.creditsPerMonth} credits</b> every month.</p>`;
   return layout('The Audiobook Foundry', member, `
+${tapNudgeCard(member)}
 <div class="hero"><p class="hero-kicker">THE AUDIOBOOK FOUNDRY</p><h1>THE MINT</h1>
 <p class="hero-sub">Describe the book you wish existed. The foundry writes it, voices it, and mints it — one of one, yours, provably.</p>
 <p class="hero-note">Browse the founding author's whole shelf below — no sign-in needed. Tap any cover to open its book.</p></div>
@@ -1565,16 +1578,19 @@ ${typesGallery('')}
 <div class="card" id="join"><h2>Join the foundry</h2>
 <form onsubmit="return joinUp(this)"><label>Your name</label><input name="name" required maxlength="80">
 <label>Email</label><input name="email" type="email" required maxlength="120">
-<label>Password (you may also sign in later with your member key)</label><input name="password" type="password" required minlength="8" maxlength="200">
-<p><button>Join &amp; receive my member key</button></p><p class="small" id="joinMsg"></p></form>
+<label>Password</label><input name="password" type="password" required minlength="8" maxlength="200">
+<p><button>Join the Mint</button></p><p class="small" id="joinMsg"></p></form>
 ${gkArmedCached() ? '<p class="small">Joining here mints the <b>one membership</b> — the same Gatekeeper account opens every Hallsenterprise house, this one included. You will land at the Gatekeeper for one moment while your sign-in is planted on this device, then come straight back here, signed in.</p>' : ''}
-<p class="small">Joining mints your personal <b>member key</b> — shown to you once, on the next screen. Keep it: it is your recovery way in if you ever lose your password.</p></div>
+<p class="small">You will not need to remember a key to get in: this device remembers you, and Face ID at the Gatekeeper makes any new device one tap. A personal <b>recovery key</b> is minted when you join — shown once — for the day you are locked out of everything else.</p></div>
 <div class="card" id="signin"><h2>Sign in</h2>
-${gkArmedCached() ? '<p class="small">Your Gatekeeper membership signs you in here too — email and password, or your Member Key.</p>' : ''}
+${gkArmedCached() ? '<p class="small">Your Gatekeeper membership signs you in here too.</p>' : ''}
+<p><a class="btn" href="${GK_HUB_URL}/__gk/home">Sign in with Face ID / passkey</a></p>
+<p class="small">One tap at the Gatekeeper — then every house is open on this device. Or sign in here with email + password:</p>
 <form onsubmit="return signInPw(this)"><label>Email</label><input name="email" type="email" required>
 <label>Password</label><input name="password" type="password" required>
 <p><button>Sign in</button></p><p class="small" id="pwMsg"></p></form>
-<details><summary class="small">Sign in with your member key instead</summary>
+<details><summary class="small">Lost access? Use your member key</summary>
+<p class="small">Your member key is your recovery way in — for the day the device and the password both fail you. It is not the everyday door.</p>
 <form onsubmit="return signInKey(this)"><label>Member key</label><input name="key" required autocomplete="off">
 <p><button class="ghost">Sign in with key</button></p><p class="small" id="keyMsg"></p></form></details></div>
 <script>
@@ -1582,7 +1598,7 @@ async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-
 async function joinUp(f){const m=document.getElementById('joinMsg');const{st,j}=await post('/api/signup',{name:f.name.value,email:f.email.value,password:f.password.value});
  if(!j.ok){m.innerHTML='<span class="err">'+(j.error||'Join failed.')+'</span>';return false}
  if(j.gkLand){m.innerHTML='<span class="ok">Your one membership is minted at the Gatekeeper. Taking you there for one moment to plant your sign-in on this device…</span>';setTimeout(()=>location.href=j.gkLand,900);return false}
- m.innerHTML='<span class="ok">You are in. Your member key — shown once, keep it safe:</span><br><span class="mono">'+j.keyValue+'</span><br><span class="small">Taking you to your library…</span>';setTimeout(()=>location.href='/profile',1800);return false}
+ m.innerHTML='<span class="ok">You are in — this device remembers you now. Your recovery key, shown once, for the day you are locked out of everything else:</span><br><span class="mono">'+j.keyValue+'</span><br><span class="small">Taking you to your library…</span>';setTimeout(()=>location.href='/profile',1800);return false}
 async function signInPw(f){const m=document.getElementById('pwMsg');const{j}=await post('/api/signin/password',{email:f.email.value,password:f.password.value});
  if(!j.ok){m.innerHTML='<span class="err">'+(j.error||'Sign-in failed.')+'</span>';return false} location.href=j.gkLand||'/profile';return false}
 async function signInKey(f){const m=document.getElementById('keyMsg');const{j}=await post('/api/signin/key',{key:f.key.value});
@@ -1934,7 +1950,8 @@ ${b.ownerId === member.id ? `<form onsubmit="return listBook(this,'${b.id}')"><l
   return layout('My Library', member, `<h1>${esc(member.name)} — My Library</h1>
 <p><span class="badge">${member.membership.status === 'test' ? 'MEMBERSHIP · TEST MODE' : 'MEMBERSHIP · ' + esc(member.membership.status.toUpperCase())}</span>
 <b>${member.credits} credits</b> in hand · Earned from sales: <b>${money(earnedTotal)}</b> · Member key ID <span class="mono">${esc(member.keyId)}</span></p>
-${member.password ? '' : '<div class="card"><h2>Set your password</h2><p class="small">You signed in with your member key. Set a password and the front door will let you in with email + password from now on.</p><form onsubmit="return setPw(this)"><label>New password</label><input name="password" type="password" minlength="8" required><p><button>Set password</button></p><p class="small" id="pwMsg"></p></form></div>'}
+${tapNudgeCard(member)}
+${member.password ? '' : '<div class="card"><h2>Set your password</h2><p class="small">No password stands on this record yet. Your Gatekeeper sign-in is your normal way in; a password here adds email + password as a second door for this house.</p><form onsubmit="return setPw(this)"><label>New password</label><input name="password" type="password" minlength="8" required><p><button>Set password</button></p><p class="small" id="pwMsg"></p></form></div>'}
 <h2>Your books — the only copies there are</h2>
 ${owned.length ? owned.map(player).join('') : '<div class="card"><p>No books in your library yet. <a href="/make">Commission your first</a> — or claim one from <a href="/store">the Community Shelf</a>.</p></div>'}
 ${(() => { const mine = []; for (const ed of (state.editions || [])) for (const cp of (ed.copies || [])) if (cp.ownerId === member.id) mine.push({ ed, cp }); if (!mine.length) return ''; return `<h2>Your numbered copies — stamped, and yours alone</h2>${mine.map(({ ed, cp }) => `<div class="card"><h3 style="margin-top:0"><a href="${ed.kind === 'catalog' ? '/catalog/' + ed.code : '/book/' + ed.bookId}">${esc(editionTitle(ed))}</a> <span class="badge">COPY NO. ${cp.n} OF ${ed.size}</span></h3>
@@ -2803,6 +2820,12 @@ const server = http.createServer(async (req, res) => {
       maybeMonthlyGrant(m);
       const token = startSession(m.id);
       return sendJson(res, 200, { ok: true, promptPassword: !m.password }, { 'Set-Cookie': sessionCookie(token) });
+    }
+    if (p === '/api/nudge/seen' && req.method === 'POST') {
+      const m = sessionMember(req);
+      if (!m) return sendJson(res, 401, { ok: false, error: 'Sign in first.' });
+      if (!m.gkTapNudgeSeen) { m.gkTapNudgeSeen = true; save(); }
+      return sendJson(res, 200, { ok: true });
     }
     if (p === '/api/rules/seen' && req.method === 'POST') {
       const m = sessionMember(req);
