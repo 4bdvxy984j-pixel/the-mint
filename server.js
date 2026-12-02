@@ -15,8 +15,8 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 
-const BUILD = '2026.12.01.19';
-const RELEASE = 'THE MINT \u2014 Link repair (2026-12-01): the 45 standing singles whose Payhip pages are gone (31 from the Dec 1 launch deletions, 14 from the October cleanup) no longer offer a dead five-dollar buy button \u2014 each page now says the book lives in its volume, shows the volume\u2019s real price, and its buy button buys the volume';
+const BUILD = '2026.12.01.20';
+const RELEASE = 'THE MINT \u2014 The membership pass (2026-12-01): the one Gatekeeper membership now reaches this house \u2014 sign-in and join relay server-to-server to the hub, the device cookie lands members here already signed in, the monthly allotment reads its multiplier live from the hub terms, the standing door answers the hub, and a recorded volume sale mints the buyer a copy of the volume plus a copy of every book inside it. Inert until GK_MEMBERSHIP_SECRET stands in this service\u2019s environment; the house\u2019s own doors work exactly as before until then. The Mint\u2019s payments stay its own, untouched by this pass.';
 const PORT = process.env.PORT || 3216;
 const ROOT = __dirname;
 const RUNTIME = process.env.MINT_RUNTIME_DIR || path.join(ROOT, 'data', 'runtime');
@@ -1157,12 +1157,25 @@ function pwGuardFail(m) {
   if (m.pwGuard.fails >= 5) { m.pwGuard.pausedUntil = Date.now() + 15 * 60 * 1000; m.pwGuard.fails = 0; }
 }
 function pwGuardPass(m) { if (m.pwGuard) { m.pwGuard.fails = 0; m.pwGuard.pausedUntil = 0; } }
-function startSession(memberId) {
+function startSession(memberId, gk) {
   const token = crypto.randomBytes(32).toString('hex');
   const now = Date.now();
-  state.sessions.push({ tokenHash: sha(token), memberId, createdAt: now, expiresAt: now + 90 * DAY });
+  const s = { tokenHash: sha(token), memberId, createdAt: now, expiresAt: now + 90 * DAY };
+  /* Membership pass (build .20): a hub-born session carries its
+     device id and a half-life stamp (15 days) for the device
+     re-check — the Gatekeeper device record is the standing this
+     session rides on. Native sessions carry neither field and are
+     never re-checked. */
+  if (gk && gk.deviceId) { s.gkDeviceId = String(gk.deviceId).slice(0, 10); s.gkHub = true; s.gkHalfLifeAt = now + 15 * DAY; }
+  state.sessions.push(s);
   save();
   return token;
+}
+function sessionRecord(req) {
+  const cookie = (req.headers.cookie || '').split(';').map(s => s.trim()).find(s => s.startsWith('mint_session='));
+  if (!cookie) return null;
+  const th = sha(cookie.slice('mint_session='.length));
+  return state.sessions.find(x => x.tokenHash === th) || null;
 }
 function sessionMember(req) {
   const cookie = (req.headers.cookie || '').split(';').map(s => s.trim()).find(s => s.startsWith('mint_session='));
@@ -1188,7 +1201,19 @@ function maybeMonthlyGrant(m) {
   const mk = monthKey(new Date());
   if (m.membership.grantedMonth === mk) return;
   m.membership.grantedMonth = mk;
-  grantCredits(m, state.config.creditsPerMonth, 'monthly-allotment');
+  /* Membership pass (build .20): a hub-linked member's allotment is
+     the house base times the multiplier the hub's terms gave their
+     rank at their last hub answer (FREE x1, PAID x10, HOST x10 —
+     read live from the hub, never hard-coded here). The hub's word
+     for ADMIN is null (unlimited); this house meters in credits,
+     so an ADMIN-linked grant lands at the top meter (x10) and the
+     receipt says so. Unlinked members: exactly the old grant. */
+  let mult = 1, via = '';
+  if (m.gkHubId) {
+    mult = (m.gkMult == null ? 10 : Number(m.gkMult) || 1);
+    via = ' (Gatekeeper ' + (m.gkRank || 'FREE') + ' x' + mult + ')';
+  }
+  grantCredits(m, state.config.creditsPerMonth * mult, 'monthly-allotment' + via);
   save();
 }
 
@@ -1542,8 +1567,10 @@ ${typesGallery('')}
 <label>Email</label><input name="email" type="email" required maxlength="120">
 <label>Password (you may also sign in later with your member key)</label><input name="password" type="password" required minlength="8" maxlength="200">
 <p><button>Join &amp; receive my member key</button></p><p class="small" id="joinMsg"></p></form>
+${gkArmedCached() ? '<p class="small">Joining here mints the <b>one membership</b> — the same Gatekeeper account opens every Hallsenterprise house, this one included. You will land at the Gatekeeper for one moment while your sign-in is planted on this device, then come straight back here, signed in.</p>' : ''}
 <p class="small">Joining mints your personal <b>member key</b> — shown to you once, on the next screen. Keep it: it is your recovery way in if you ever lose your password.</p></div>
 <div class="card" id="signin"><h2>Sign in</h2>
+${gkArmedCached() ? '<p class="small">Your Gatekeeper membership signs you in here too — email and password, or your Member Key.</p>' : ''}
 <form onsubmit="return signInPw(this)"><label>Email</label><input name="email" type="email" required>
 <label>Password</label><input name="password" type="password" required>
 <p><button>Sign in</button></p><p class="small" id="pwMsg"></p></form>
@@ -1554,11 +1581,12 @@ ${typesGallery('')}
 async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});return{st:r.status,j:await r.json().catch(()=>({}))}}
 async function joinUp(f){const m=document.getElementById('joinMsg');const{st,j}=await post('/api/signup',{name:f.name.value,email:f.email.value,password:f.password.value});
  if(!j.ok){m.innerHTML='<span class="err">'+(j.error||'Join failed.')+'</span>';return false}
+ if(j.gkLand){m.innerHTML='<span class="ok">Your one membership is minted at the Gatekeeper. Taking you there for one moment to plant your sign-in on this device…</span>';setTimeout(()=>location.href=j.gkLand,900);return false}
  m.innerHTML='<span class="ok">You are in. Your member key — shown once, keep it safe:</span><br><span class="mono">'+j.keyValue+'</span><br><span class="small">Taking you to your library…</span>';setTimeout(()=>location.href='/profile',1800);return false}
 async function signInPw(f){const m=document.getElementById('pwMsg');const{j}=await post('/api/signin/password',{email:f.email.value,password:f.password.value});
- if(!j.ok){m.innerHTML='<span class="err">'+(j.error||'Sign-in failed.')+'</span>';return false} location.href='/profile';return false}
+ if(!j.ok){m.innerHTML='<span class="err">'+(j.error||'Sign-in failed.')+'</span>';return false} location.href=j.gkLand||'/profile';return false}
 async function signInKey(f){const m=document.getElementById('keyMsg');const{j}=await post('/api/signin/key',{key:f.key.value});
- if(!j.ok){m.innerHTML='<span class="err">'+(j.error||'Sign-in failed.')+'</span>';return false} location.href='/profile';return false}
+ if(!j.ok){m.innerHTML='<span class="err">'+(j.error||'Sign-in failed.')+'</span>';return false} location.href=j.gkLand||'/profile';return false}
 </script>`);
 }
 function bookCard(b, listing) {
@@ -1926,6 +1954,7 @@ ${creditTrail.length ? `<div class="card"><table><tr><th>When</th><th>Movement</
 <form onsubmit="return saveProfile(this)"><label>Author description (shown on your public profile)</label><textarea name="bio" rows="4" maxlength="1200">${esc(member.bio || '')}</textarea>
 <label>Profile picture (optional — a small square image works best)</label><input type="file" id="pfPhoto" accept="image/*">
 <p><button class="ghost">Save profile</button></p><p class="small" id="pfMsg"></p></form></div>
+${member.gkHubId ? `<div class="card"><h2>Signing out</h2><p class="small">Signing out here ends your Mint session on this device only — your other houses stay as they are. To sign a whole device out of every house at once, use your profile at the Gatekeeper, where your devices are listed by name.</p></div>` : ''}
 <div class="card"><h2>Account</h2><form onsubmit="return setPw(this)"><label>Change password</label><input name="password" type="password" minlength="8" required><p><button class="ghost">Set new password</button></p><p class="small" id="pwMsg2"></p></form>
 <p class="small">Your member key (ID ${esc(member.keyId)}) remains your recovery way in — the key itself was shown once, at joining.</p></div>
 <script>
@@ -2253,10 +2282,242 @@ async function readJson(req, limit) {
 function sessionCookie(token) { return 'mint_session=' + token + '; HttpOnly; Path=/; SameSite=Lax; Max-Age=' + (90 * 86400); }
 
 /* ---------------- the house ---------------- */
+/* ================= THE MEMBERSHIP PASS (build 2026.12.01.20) =================
+   Steven's ONE MEMBERSHIP order (2026-12-01) reaches The Mint last,
+   with its audit handed off: the same device-cookie pass the other
+   houses carry. The hub (Gatekeeper) is the only roll; this house
+   keeps a LINK record per hub member (gkHubId) the way its siblings
+   do. Everything below is INERT until GK_MEMBERSHIP_SECRET stands
+   in this service's environment AND the hub's signed terms answer
+   carries the device-cookie features — until then every door in
+   this house behaves exactly as it did before this build, and the
+   standing door answers 401. The Mint's payments stay SEPARATE
+   (Steven's standing exception): nothing here touches them. */
+const GK_HUB_URL = (process.env.GK_HUB_URL || 'https://gatekeeper-gd3n.onrender.com').replace(/\/$/, '');
+const GK_HOUSE_ID = 'mint';
+const GK_BOUNCE_ROUTES = ['/', '/make', '/profile'];
+function gkSecret() { return String(process.env.GK_MEMBERSHIP_SECRET || ''); }
+function gkPublicBase(req) {
+  if (PUBLIC_BASE) return PUBLIC_BASE;
+  const host = (req && req.headers && req.headers.host) || 'the-mint.onrender.com';
+  return 'https://' + host;
+}
+function gkStable(x) {
+  if (x === null || typeof x !== 'object') return JSON.stringify(x);
+  if (Array.isArray(x)) return '[' + x.map(gkStable).join(',') + ']';
+  return '{' + Object.keys(x).sort().map(k => JSON.stringify(k) + ':' + gkStable(x[k])).join(',') + '}';
+}
+function gkSign(obj) { return crypto.createHmac('sha256', gkSecret()).update(gkStable(obj)).digest('hex'); }
+function gkAnswerTrusted(j) {
+  if (!j || !j.sig || !gkSecret()) return false;
+  const rest = Object.assign({}, j); const sig = rest.sig; delete rest.sig;
+  const want = gkSign(rest);
+  return sig.length === want.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want));
+}
+async function gkFetch(pathname, opts) {
+  const ctl = new AbortController();
+  const to = setTimeout(() => ctl.abort(), 3000);
+  try {
+    const r = await fetch(GK_HUB_URL + pathname, Object.assign({}, opts || {}, { signal: ctl.signal, redirect: 'manual' }));
+    return r;
+  } finally { clearTimeout(to); }
+}
+/* The hub terms, read live and cached briefly; the arm verdict
+   rides on the signed answer's feature block, exactly as designed —
+   a house arms only when the hub it faces speaks the new doors. */
+let gkTermsCache = { at: 0, armed: false, terms: null };
+async function gkTerms() {
+  if (!gkSecret()) { gkTermsCache = { at: Date.now(), armed: false, terms: null }; return gkTermsCache; }
+  if (Date.now() - gkTermsCache.at < 60000) return gkTermsCache;
+  try {
+    const r = await gkFetch('/__gk/api/membership/terms', { headers: { 'x-gk-house-secret': gkSecret() } });
+    const j = await r.json().catch(() => null);
+    const f = j && j.features;
+    const armed = !!(j && j.ok && gkAnswerTrusted(j) && f && (f.deviceCookie === true || f.authRelay === true));
+    gkTermsCache = { at: Date.now(), armed, terms: armed ? j.terms : null };
+  } catch (e) { gkTermsCache = { at: Date.now(), armed: false, terms: null }; }
+  return gkTermsCache;
+}
+function gkArmedCached() { return !!gkSecret() && gkTermsCache.armed; }
+/* The auth relay: this house never checks a hub password — it
+   relays the credential server-to-server and trusts only the
+   hub's signed answer. */
+async function gkAuthRelay(method, creds) {
+  try {
+    const r = await gkFetch('/__gk/api/membership/auth', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-gk-house-secret': gkSecret() },
+      body: JSON.stringify(Object.assign({ house: GK_HOUSE_ID, method }, creds || {}))
+    });
+    const j = await r.json().catch(() => null);
+    if (!j || !gkAnswerTrusted(j)) return null;
+    return j;
+  } catch (e) { return null; }
+}
+function gkLandUrl(ticket) { return GK_HUB_URL + '/__gk/sso/land?ticket=' + encodeURIComponent(ticket || ''); }
+/* Find-or-create the local LINK record for a hub member. The hub
+   record is the account; this row is the house's shelf for it —
+   its local member key is minted here and never shown (the hub
+   key is the member's recovery way in, as at every sibling). */
+function gkLinkMember(hubMember, deviceId) {
+  const email = String((hubMember && hubMember.email) || '').trim().toLowerCase();
+  if (!email) return null;
+  let m = memberByEmail(email);
+  if (!m) {
+    const nm = email.split('@')[0].replace(/[._-]+/g, ' ').trim() || 'Member';
+    const made = createMember(nm.charAt(0).toUpperCase() + nm.slice(1), email, 'member');
+    m = made.member;
+    receipt('member-born', { member: m.id, keyId: m.keyId, role: 'member', via: 'gatekeeper' });
+  }
+  m.gkHubId = hubMember.id;
+  m.gkRank = hubMember.rank || 'FREE';
+  m.gkMult = (hubMember.paidMultiplier === undefined ? 1 : hubMember.paidMultiplier);
+  save();
+  return m;
+}
+const gkSeenJti = new Map();
+function gkJtiSeen(jti) {
+  const now = Date.now();
+  for (const [k, exp] of gkSeenJti) if (exp < now) gkSeenJti.delete(k);
+  if (!jti || gkSeenJti.has(jti)) return true;
+  gkSeenJti.set(jti, now + 120000);
+  return false;
+}
+function gkPassPayload(token, kind, maxAgeMs) {
+  if (!gkSecret()) return null;
+  const t = String(token || '');
+  const i = t.lastIndexOf('.');
+  if (i < 0) return null;
+  const data = t.slice(0, i), sig = t.slice(i + 1);
+  const want = crypto.createHmac('sha256', gkSecret()).update(kind + data).digest('hex');
+  if (sig.length !== want.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want))) return null;
+  let pl = null;
+  try { pl = JSON.parse(Buffer.from(data, 'base64url').toString('utf8')); } catch (e) { return null; }
+  if (!pl || pl.house !== GK_HOUSE_ID) return null;
+  if (!pl.iat || Date.now() - pl.iat > maxAgeMs || pl.iat - Date.now() > 30000) return null;
+  return pl;
+}
+function gkCookieVal(req, name) {
+  const c = (req.headers.cookie || '').split(';').map(s => s.trim()).find(s => s.startsWith(name + '='));
+  return c ? c.slice(name.length + 1) : '';
+}
+function gkRedirect(res, url, cookies) {
+  const h = { Location: url };
+  if (cookies && cookies.length) h['Set-Cookie'] = cookies;
+  res.writeHead(302, h);
+  res.end();
+}
+/* The device re-check: a hub-born session whose device the hub
+   says is dead dies here too. Only a SIGNED death kills; an
+   unreachable or untrusted answer fails open with a short grace,
+   the fail-open law every sibling keeps. */
+async function gkDeviceAlive(sessRec) {
+  if (!sessRec || !sessRec.gkHub || !sessRec.gkDeviceId) return true;
+  try {
+    const r = await gkFetch('/__gk/api/membership/verify', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-gk-house-secret': gkSecret() },
+      body: JSON.stringify({ device: sessRec.gkDeviceId })
+    });
+    const j = await r.json().catch(() => null);
+    if (!j || !gkAnswerTrusted(j) || !j.device) { sessRec.gkHalfLifeAt = Date.now() + 5 * 60 * 1000; save(); return true; }
+    if (j.device.alive) { sessRec.gkHalfLifeAt = Date.now() + 15 * DAY; save(); return true; }
+    return false;
+  } catch (e) { sessRec.gkHalfLifeAt = Date.now() + 5 * 60 * 1000; save(); return true; }
+}
+function gkKillSession(req, res, dest) {
+  const rec = sessionRecord(req);
+  if (rec) { state.sessions = state.sessions.filter(s => s.tokenHash !== rec.tokenHash); save(); }
+  gkRedirect(res, dest || '/#signin', ['mint_session=; HttpOnly; Path=/; Max-Age=0']);
+}
+/* The standing door: the hub's profile reads this house's numbers
+   for a member from here, house-secret gated, answer signed with
+   the same scheme the hub signs with. 401 without the secret. */
+function gkStanding(req, res, u) {
+  const s = gkSecret();
+  const given = req.headers['x-gk-house-secret'] || '';
+  const okSecret = !!s && given.length === s.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(s));
+  if (!okSecret) return sendJson(res, 401, { ok: false, error: 'house secret required' });
+  const mid = u.searchParams.get('member') || '';
+  const m = state.members.find(x => x.gkHubId && x.gkHubId === mid) || null;
+  let copies = 0;
+  if (m) for (const ed of (state.editions || [])) for (const cp of (ed.copies || [])) if (cp.ownerId === m.id) copies++;
+  const ans = { ok: true, house: GK_HOUSE_ID, member: mid, linked: !!m,
+    credits: m ? m.credits : 0, copies, books: m ? state.books.filter(b => b.ownerId === m.id).length : 0,
+    rank: m ? (m.gkRank || null) : null, multiplier: m ? (m.gkMult == null ? null : m.gkMult) : null };
+  ans.sig = gkSign(ans);
+  return sendJson(res, 200, ans);
+}
+/* The gate: runs before routing. Answers the standing door, the
+   hub's landing passes, and the one-bounce SSO check; gives the
+   half-life re-check its moment on member pages; everything else
+   falls through untouched. */
+async function gkGate(req, res, u) {
+  const p = u.pathname;
+  if (p === '/__gk/standing' && req.method === 'GET') { gkStanding(req, res, u); return true; }
+  if (req.method !== 'GET') return false;
+  const mintTok = u.searchParams.get('gk_mint'), guestTok = u.searchParams.get('gk_guest');
+  if (mintTok || guestTok) {
+    const clean = new URL(u.toString()); clean.searchParams.delete('gk_mint'); clean.searchParams.delete('gk_guest');
+    const dest = clean.pathname + (clean.search || '');
+    const cookies = ['gk_checked=1; HttpOnly; Path=/; SameSite=Lax; Max-Age=900', 'gk_probe=; HttpOnly; Path=/; Max-Age=0'];
+    if (mintTok) {
+      const pl = gkPassPayload(mintTok, 'gk-mint.', 60000);
+      if (pl && !gkJtiSeen(pl.jti)) {
+        const m = gkLinkMember({ id: pl.mid, email: pl.email, rank: pl.rank, paidMultiplier: pl.mult }, pl.device);
+        if (m) {
+          maybeMonthlyGrant(m);
+          const tok = startSession(m.id, { deviceId: pl.device });
+          cookies.push(sessionCookie(tok));
+          gkRedirect(res, dest, cookies);
+          return true;
+        }
+      }
+      gkRedirect(res, dest, cookies);
+      return true;
+    }
+    const gp = gkPassPayload(guestTok, 'gk-guest.', 5 * 60 * 1000);
+    if (gp) { gkRedirect(res, dest, cookies); return true; }
+    gkRedirect(res, dest, cookies);
+    return true;
+  }
+  const m = sessionMember(req);
+  if (m) {
+    if ((p === '/profile' || p === '/make')) {
+      const rec = sessionRecord(req);
+      if (rec && rec.gkHub && rec.gkHalfLifeAt && rec.gkHalfLifeAt <= Date.now()) {
+        if (!(await gkDeviceAlive(rec))) { gkKillSession(req, res); return true; }
+      }
+    }
+    return false;
+  }
+  if (!GK_BOUNCE_ROUTES.includes(p)) return false;
+  const dest0 = req.headers['sec-fetch-dest'];
+  const accept = req.headers.accept || '';
+  if (dest0 && dest0 !== 'document') return false;
+  if (!dest0 && accept && !accept.includes('text/html')) return false;
+  if (!gkArmedCached()) { gkTerms(); return false; }
+  if (gkCookieVal(req, 'gk_checked')) {
+    if (gkCookieVal(req, 'gk_probe')) {
+      /* A bounce went out and came back with neither pass nor
+         marker: do not bounce this browser again for a day — one
+         clean reload plants the long guard, then it is served. */
+      gkRedirect(res, p, ['gk_checked=1; HttpOnly; Path=/; SameSite=Lax; Max-Age=86400', 'gk_probe=; HttpOnly; Path=/; Max-Age=0']);
+      return true;
+    }
+    return false;
+  }
+  const ret = gkPublicBase(req) + p;
+  const check = GK_HUB_URL + '/__gk/sso/check?house=' + GK_HOUSE_ID + '&return=' + encodeURIComponent(ret);
+  gkRedirect(res, check, ['gk_checked=1; HttpOnly; Path=/; SameSite=Lax; Max-Age=900', 'gk_probe=1; HttpOnly; Path=/; SameSite=Lax; Max-Age=900']);
+  return true;
+}
+/* ================= END OF THE MEMBERSHIP PASS BRIDGE ================= */
+
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://localhost');
   const p = u.pathname;
   try {
+    /* ----- the membership pass gate (build .20) ----- */
+    if (await gkGate(req, res, u)) return;
     /* ----- public pages ----- */
     if (p === '/' && req.method === 'GET') return send(res, 200, 'text/html', frontDoor(sessionMember(req)));
     if (p === '/search' && req.method === 'GET') return send(res, 200, 'text/html', searchPage(sessionMember(req), u.searchParams.get('q') || '', u.searchParams.get('theme') || '', u.searchParams.get('sort') || ''));
@@ -2408,6 +2669,32 @@ const server = http.createServer(async (req, res) => {
       const name = String(bd.name || '').trim(), email = String(bd.email || '').trim().toLowerCase();
       if (!name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return sendJson(res, 400, { ok: false, error: 'A name and a real email are needed to join.' });
       if (bd.password && String(bd.password).length < 8) return sendJson(res, 400, { ok: false, error: 'Passwords run at least 8 characters in this house.' });
+      /* Membership pass (build .20) — JOIN FROM ANY SITE: while the
+         hub wiring is armed, joining here mints the ONE hub account
+         (the hub is the only roll; no house-local account is made).
+         The browser then rides the hub landing bounce, which plants
+         the device cookie and lands back here signed in. A hub that
+         cannot be reached falls through to the native join below —
+         the fail-open law — but a hub that answered is obeyed. */
+      {
+        const gkT = await gkTerms();
+        if (gkT.armed && bd.password) {
+          let loc = null, relayFailed = false;
+          try {
+            const form = new URLSearchParams({ email, password: String(bd.password) });
+            const r = await gkFetch('/__gk/signup', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: form.toString() });
+            loc = r.headers.get('location') || '';
+          } catch (e) { relayFailed = true; }
+          if (!relayFailed && loc) {
+            if (decodeURIComponent(loc).includes('already has an account')) return sendJson(res, 400, { ok: false, error: 'That email already holds the one membership — sign in instead.' });
+            if (loc.includes('/__gk/deck')) {
+              const ans = await gkAuthRelay('password', { email, password: String(bd.password) });
+              if (ans && ans.ok && ans.ticket) return sendJson(res, 200, { ok: true, gkLand: gkLandUrl(ans.ticket), via: 'gatekeeper' });
+              return sendJson(res, 200, { ok: true, gkLand: GK_HUB_URL + '/__gk/home', via: 'gatekeeper' });
+            }
+          }
+        }
+      }
       if (memberByEmail(email)) return sendJson(res, 400, { ok: false, error: 'That email already holds a membership. Sign in instead.' });
       const made = createMember(name, email, 'member');
       if (bd.password) made.member.password = hashPassword(bd.password);
@@ -2420,6 +2707,18 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/signin/password' && req.method === 'POST') {
       const bd = await readJson(req);
+      /* Membership pass (build .20): while armed, the credential is
+         relayed to the hub first — the hub checks its own roll and
+         answers signed, with a landing ticket. A signed refusal
+         falls through to the native check below, so a house-only
+         account keeps its native door (the fail-open law). */
+      {
+        const gkT = await gkTerms();
+        if (gkT.armed) {
+          const ans = await gkAuthRelay('password', { email: String(bd.email || '').trim().toLowerCase(), password: String(bd.password || '') });
+          if (ans && ans.ok && ans.ticket) return sendJson(res, 200, { ok: true, gkLand: gkLandUrl(ans.ticket), via: 'gatekeeper' });
+        }
+      }
       const m = memberByEmail(bd.email);
       const refusal = { ok: false, error: 'Those details do not match our records.' };
       if (!m || !m.password) { if (m) checkPassword(m, bd.password); return sendJson(res, 401, refusal); }
@@ -2432,6 +2731,17 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/signin/key' && req.method === 'POST') {
       const bd = await readJson(req);
+      /* Membership pass (build .20): a Gatekeeper Member Key is
+         relayed to the hub first while armed; the house's own keys
+         (including the keeper's deck key) fall through to the
+         native check on the hub's signed refusal. */
+      {
+        const gkT = await gkTerms();
+        if (gkT.armed) {
+          const ans = await gkAuthRelay('key', { key: String(bd.key || '').trim() });
+          if (ans && ans.ok && ans.ticket) return sendJson(res, 200, { ok: true, gkLand: gkLandUrl(ans.ticket), via: 'gatekeeper' });
+        }
+      }
       const kh = sha(String(bd.key || '').trim());
       const m = state.members.find(x => x.keyHash === kh);
       if (!m) return sendJson(res, 401, { ok: false, error: 'That key does not open this house.' });
@@ -2456,6 +2766,10 @@ const server = http.createServer(async (req, res) => {
     /* ----- the maker ----- */
     if (p === '/api/commission' && req.method === 'POST') {
       const m = sessionMember(req); if (!m) return sendJson(res, 401, { ok: false, error: 'Sign in first.' });
+      /* Membership pass (build .20): spending is rank-sensitive —
+         a hub-born session proves its device still stands at the
+         hub before a credit moves. Only a signed death refuses. */
+      { const rec = sessionRecord(req); if (rec && rec.gkHub && !(await gkDeviceAlive(rec))) { state.sessions = state.sessions.filter(s => s.tokenHash !== rec.tokenHash); save(); return sendJson(res, 401, { ok: false, error: 'This device was signed out at the Gatekeeper — sign in again.' }, { 'Set-Cookie': 'mint_session=; HttpOnly; Path=/; Max-Age=0' }); } }
       const bd = await readJson(req);
       const brief = {
         workingTitle: String(bd.workingTitle || '').trim().slice(0, 120), genre: String(bd.genre || 'Other').slice(0, 40),
@@ -2721,6 +3035,67 @@ const server = http.createServer(async (req, res) => {
       saveNow();
       return sendJson(res, 200, { ok: true, receipt: r.seq });
     }
+    /* STEVEN'S VOLUME RULE (2026-12-01 ~21:10 ET, build .20): a
+       volume buyer receives a minted copy of the volume PLUS a
+       minted copy of every book inside it, listed in the registry
+       and shown with the buyer's holdings. Volume sales land on
+       Payhip, so the deck records the sale here: for each book in
+       the volume (and the volume itself) whose true master is
+       attached — hash-proven against the minted Original, the
+       house's standing law — a numbered copy is stamped and issued
+       to the buyer on the spot. Any book whose master is missing,
+       mismatched, or waiting on its spoken line is reported back
+       as pending, never faked; the sale receipt names both lists. */
+    if (p === '/api/master/volume-sale' && req.method === 'POST') {
+      if (!ownerOnly()) return sendJson(res, 403, { ok: false });
+      const bd = await readJson(req, 160 * 1024 * 1024);
+      const buyer = memberById(String(bd.toMemberId || ''));
+      const volEntry = FLAGSHIP_CATALOG.find(x => x.code === String(bd.volumeCode || ''));
+      const contents = volEntry ? volumeContents(volEntry) : null;
+      if (!buyer) return sendJson(res, 400, { ok: false, error: 'A volume sale is recorded to a member of the house — pick its buyer.' });
+      if (!volEntry || !contents) return sendJson(res, 400, { ok: false, error: 'That code is not a standing volume or bundle in this catalog.' });
+      const masters = bd.masters || {}, spokens = bd.spoken || {}, masterPaths = bd.masterPaths || {};
+      const issued = [], pending = [];
+      const tryIssue = (code) => {
+        const ed = (state.editions || []).find(e => e.code === code);
+        if (!ed) { pending.push({ code, why: 'no-edition' }); return; }
+        if (ed.copies.length >= ed.size) { pending.push({ code, why: 'edition-complete' }); return; }
+        /* Masters ride two ways: attached base64 (book-sized, the
+           copy door's standing pattern), or — for a volume's own
+           oversized assembled master, which no request body should
+           carry — a path inside this house's own tree (the
+           assembled-volumes staging), fenced to the tree and
+           hash-verified exactly the same way. A path that is not
+           in the house reports pending, never a guess. */
+        let master = null;
+        const b64 = masters[code];
+        if (b64) master = Buffer.from(String(b64), 'base64');
+        else if (masterPaths[code]) {
+          const rp = path.resolve(String(masterPaths[code]));
+          const fence = path.resolve(ROOT, '..') + path.sep;
+          if (!rp.startsWith(fence) || !fs.existsSync(rp)) { pending.push({ code, why: 'master-not-in-house' }); return; }
+          master = fs.readFileSync(rp);
+        }
+        if (!master) { pending.push({ code, why: 'master-not-attached' }); return; }
+        if (shaFile(master) !== editionOriginalFp(ed)) { pending.push({ code, why: 'master-mismatch' }); return; }
+        if (ed.spoken && !spokens[code]) { pending.push({ code, why: 'spoken-line-required' }); return; }
+        const n = nextCopyNo(ed);
+        const copyId = newId('cp');
+        const stamped = stampCopyAudio(master, { title: editionTitle(ed), artist: editionCreatorName(ed), n, size: ed.size, originalFp: editionOriginalFp(ed), copyId }, spokens[code] ? Buffer.from(String(spokens[code]), 'base64') : null);
+        fs.mkdirSync(FILES_DIR, { recursive: true });
+        fs.writeFileSync(path.join(FILES_DIR, copyId + '.mp3'), stamped);
+        const hash = shaFile(stamped);
+        const r2 = receipt('copy-issued', { edition: ed.key, copy: copyId, n, hash, originalFp: editionOriginalFp(ed), owner: buyer.id, spoken: !!spokens[code], kind: ed.kind, code: ed.code || undefined, via: 'volume-sale', volume: volEntry.code });
+        const cp = { id: copyId, n, hash, ownerId: buyer.id, ownerName: buyer.name, at: Date.now(), receipt: r2.seq, spoken: !!spokens[code], file: copyId + '.mp3' };
+        ed.copies.push(cp); ed.copies.sort((a, b2) => a.n - b2.n);
+        issued.push({ code, copyId, n });
+      };
+      tryIssue(volEntry.code);
+      for (const c of contents) tryIssue(c);
+      const r = receipt('volume-sale', { buyer: buyer.id, volume: volEntry.code, orderRef: bd.orderRef ? String(bd.orderRef).slice(0, 80) : null, landedCents: Math.max(0, Math.round(Number(bd.landedCents) || 0)), issued: issued.map(i => i.code), pending: pending.map(x => x.code + ':' + x.why) });
+      saveNow();
+      return sendJson(res, 200, { ok: true, receipt: r.seq, issued, pending });
+    }
     if (p === '/api/master/settings' && req.method === 'POST') {
       if (!ownerOnly()) return sendJson(res, 403, { ok: false });
       const bd = await readJson(req);
@@ -2891,6 +3266,9 @@ function bootSeed() {
   bootSeed();
   vault.start();
   server.listen(PORT, () => console.log('THE MINT build ' + BUILD + ' listening on ' + PORT + ' · members ' + state.members.length + ' · receipts ' + state.receipts.length + ' · chain ' + (verifyChain().ok ? 'INTACT' : 'BROKEN')));
+  /* Membership pass (build .20): warm the hub-terms cache so the
+     front door can speak its armed copy from the first visit. */
+  gkTerms();
 })();
 process.on('SIGTERM', async () => {
   try { await vault.finalBackup(10000); } catch (e) { /* exit regardless */ }

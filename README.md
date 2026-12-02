@@ -29,6 +29,45 @@ fence: member books are INDIVIDUAL Payhip products only — never inside
 any Payhip subscription/membership/pass (those carry Steven's catalog
 only).
 
+THE MEMBERSHIP PASS (build 2026.12.01.20, 2026-12-01): the one
+Gatekeeper membership reaches The Mint, last of the houses, in
+the same shape its siblings carry. While GK_MEMBERSHIP_SECRET
+stands in this service's environment AND the hub's signed terms
+answer carries the device-cookie features, the house arms:
+sign-in (password and Member Key) relays server-to-server to
+the hub's auth door and the browser lands back here through the
+hub's device-cookie landing; the join form relays to the hub's
+signup door — joining here mints the ONE hub account, never a
+house-local one, and a duplicate email is refused cleanly;
+signed-out visits to member pages bounce once through the hub's
+SSO check and arrive signed in on the device cookie (or carry a
+guest marker and are served as guests); hub-born sessions carry
+a device id and a 15-day half-life re-check, with a forced
+re-check before a credit spends — a device signed out at the hub
+dies here too; the monthly allotment for a hub-linked member is
+the house base times the multiplier the hub's terms gave their
+rank (read live, never hard-coded; the hub's ADMIN null lands at
+the top meter, x10, and the receipt says so); GET /__gk/standing
+answers the hub's profile read, house-secret gated and signed.
+Unarmed, every door behaves exactly as before this build.
+Steven's volume rule rides in the same build: POST
+/api/master/volume-sale (keeper only) records a volume sale and
+mints the buyer a numbered copy of the volume plus a copy of
+every book inside it — each stamped only from a hash-proven true
+master (attached, or by fenced path for a volume's oversized
+assembled master) and reported honestly per book (issued /
+master-not-attached / master-mismatch / no-edition /
+edition-complete / spoken-line-required). Copies land in the
+registry and the buyer's library like any other copy. Known
+registry gap, named not hidden: 39 codes inside standing
+volumes hold no minted Original (dead October singles,
+volume-only titles, Chain parts, pulled episodes) and so hold
+no edition — their copies report no-edition until the registry
+mints those Originals from their masters. The Mint's payments
+stay SEPARATE (Steven's standing exception): this pass touches
+membership only; config.paypalEmail stands prepared and empty,
+for Steven to set, exactly as before.
+
 LINK REPAIR (build 2026.12.01.19, 2026-12-01): the evening
 all-sites link sweep found 45 standing singles whose Payhip
 pages are gone — 31 deleted by the Dec 1 store launch running
