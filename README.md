@@ -29,6 +29,20 @@ fence: member books are INDIVIDUAL Payhip products only — never inside
 any Payhip subscription/membership/pass (those carry Steven's catalog
 only).
 
+LINK REPAIR (build 2026.12.01.19, 2026-12-01): the evening
+all-sites link sweep found 45 standing singles whose Payhip
+pages are gone — 31 deleted by the Dec 1 store launch running
+on stale wording, 14 by the October cleanup — while their Mint
+catalog pages still offered a $5.00 "Buy on Payhip" button
+into Payhip's 404. Each of the 45 seed entries now carries an
+"inVolume" mark naming the live volume the book lives in;
+those pages say plainly that the single is no longer sold on
+its own, show the volume's real price ($9.99), and their buy
+button buys the volume. The seed keeps each single's own
+record, dead Payhip URL and all, in the audit-mark pattern.
+No other page or link changed; the other 39 Payhip links on
+the house were verified live the same evening.
+
 VOLUME COVERS — ALL OF THEM, ALWAYS (build 2026.12.01.18,
 2026-12-01): Steven's phone screenshot caught broken cover slots
 in the Kanawa V1 gallery ("Nine Covers" and the fifth slot
