@@ -29,6 +29,48 @@ fence: member books are INDIVIDUAL Payhip products only — never inside
 any Payhip subscription/membership/pass (those carry Steven's catalog
 only).
 
+QR CODES + THE AFFILIATE PROGRAM + OUT OF TEST MODE
+(build 2026.12.02.25, 2026-12-02, Steven's order): every catalog
+book page and every member book page carries a downloadable QR
+code (PNG, drawn by the house's own vendored encoder in qr.js —
+zero new dependencies) encoding that book's Mint URL with the
+book owner's referral tag appended (?ref=<tag>); every member
+and creator carries a personal QR encoding their Mint shelf URL
+with their own tag, downloadable from their profile and their
+creator page. THE AFFILIATE PROGRAM: one level only — a referrer
+earns on their own direct referrals, never on
+referrals-of-referrals — and every reward comes from the HOUSE
+share, never the creator's cut. A sale a referred member drives
+pays the referrer 10% of the house's share of that sale; a
+referred member going paid pays the referrer membership credit
+of 10% of the membership price; both rates live in ONE config
+constant each (affiliateSalePercent / affiliateMembershipPercent,
+deck-changeable) and every credit is an entry in the affiliate
+ledger on the referrer's member record, struck on the chain as
+affiliate-credit. Attribution is first-touch: a ?ref= visit
+plants a 30-day mint_ref cookie (redirecting to the clean URL);
+a later signup or purchase reads it. The public copy states the
+one-level, house-funded terms plainly — no pyramid language, no
+income promises. OUT OF TEST MODE: membership stands at
+$9.99/month (membershipPriceCents 999, deck-changeable in the
+one config slot), landed on living states by a one-time boot
+migration (config.legA25) that strikes a settings-changed
+receipt. The Mint's own PayPal address slot stands EMPTY as it
+stood — while it is empty, POST /api/membership/checkout and the
+profile's paid card degrade honestly: the member is told plainly
+that paid checkout is not open yet, and no charge is faked. The
+deck's POST /api/master/membership/activate is the
+confirmed-landing door (money first, then standing — the
+held-sale pattern) and fires the membership affiliate credit.
+HUB STANDING: a signed-in hub member's Gatekeeper rank is
+recognised and displayed on their Mint profile (PAID shows as
+PAID standing with its multiplier); recognition is NOT
+auto-enrollment — the first-visit rules panel still stands
+between a hub arrival and entry, per Steven's ruling that
+members live where they choose. Proofs: the suite grew 14 Leg A
+assertions (286 passed against 272 at the .24 baseline; the same
+3 pre-existing buy-route failures stand, untouched).
+
 PUSH-BUTTON SIGN-IN (build 2026.12.01.22, 2026-12-01): the
 sign-in standard Steven ordered — nobody is expected to
 remember a member key. The sign-in card headlines Face ID /

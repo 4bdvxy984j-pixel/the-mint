@@ -15,8 +15,8 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 
-const BUILD = '2026.12.02.24';
-const RELEASE = 'THE MINT \u2014 The membership pass (2026-12-01): the one Gatekeeper membership now reaches this house \u2014 sign-in and join relay server-to-server to the hub, the device cookie lands members here already signed in, the monthly allotment reads its multiplier live from the hub terms, the standing door answers the hub, and a recorded volume sale mints the buyer a copy of the volume plus a copy of every book inside it. Inert until GK_MEMBERSHIP_SECRET stands in this service\u2019s environment; the house\u2019s own doors work exactly as before until then. The Mint\u2019s payments stay its own, untouched by this pass.';
+const BUILD = '2026.12.02.25';
+const RELEASE = 'THE MINT \u2014 QR codes, the affiliate program, and out of test mode (2026-12-02, build .25): every book and every member shelf carries a downloadable QR code bearing the owner\u2019s referral tag; the affiliate program pays one level only, from the house share only \u2014 10% of the house share of a sale your referral drives, and membership credit of 10% of the price when a member you brought goes paid \u2014 both rates deck-settable in one config slot each; membership stands at $9.99 a month with test mode OFF, and because the house PayPal address slot stands empty, paid checkout degrades honestly (it says plainly that paid checkout is not open yet and charges no one); a signed-in hub member\u2019s Gatekeeper standing is recognised and shown on their Mint profile \u2014 recognition is not enrollment: the member still chooses to join this house. Earlier: the membership pass (2026-12-01): the one Gatekeeper membership now reaches this house \u2014 sign-in and join relay server-to-server to the hub, the device cookie lands members here already signed in, the monthly allotment reads its multiplier live from the hub terms, the standing door answers the hub, and a recorded volume sale mints the buyer a copy of the volume plus a copy of every book inside it. Inert until GK_MEMBERSHIP_SECRET stands in this service\u2019s environment; the house\u2019s own doors work exactly as before until then. The Mint\u2019s payments stay its own, untouched by this pass.';
 const PORT = process.env.PORT || 3216;
 const ROOT = __dirname;
 const RUNTIME = process.env.MINT_RUNTIME_DIR || path.join(ROOT, 'data', 'runtime');
@@ -30,6 +30,7 @@ const FILES_DIR = path.join(RUNTIME, 'files');
    has. See vault.js for the full discipline and the hard rule:
    member data NEVER enters the public repo or this tree. */
 const vault = require('./vault');
+const QR = require('./qr');
 vault.init({ stateFile: STATE_FILE, runtimeDir: RUNTIME, filesDir: FILES_DIR, getState: () => state });
 const PACKS_DIR = path.join(RUNTIME, 'packs');
 const DAY = 86400000;
@@ -1047,11 +1048,13 @@ ${grid}`);
 /* ---------------- state ---------------- */
 function defaultConfig() {
   return {
-    testMode: true,               // Phase 1: memberships run in test mode — no charge is taken by this house
-    membershipPriceCents: 0,      // PLACEHOLDER — Steven sets the real monthly price before the doors open
+    testMode: false,              // OUT OF TEST MODE (Steven's order, 2026-12-02, build .25): memberships are priced for real
+    membershipPriceCents: 999,    // $9.99/month — set by Steven's order 2026-12-02; deck-changeable in this one slot
     creditsPerMonth: 10,          // PLACEHOLDER — Steven sets the monthly credit allotment
     bookCosts: { short: 1, standard: 3, long: 5 }, // credits per length tier — deck-settable
     splitPercent: 50,             // creator's share of what actually lands on a sale
+    affiliateSalePercent: 10,     // AFFILIATE (build .25): referrer's cut of the HOUSE share of a sale their direct referral drives — one level only, never from the creator's cut; deck-changeable in this one slot
+    affiliateMembershipPercent: 10, // AFFILIATE (build .25): referrer's membership credit as % of the membership price when a member they brought goes paid — one level only, house-funded; deck-changeable in this one slot
     paypalEmail: '',              // where PayPal payments are arranged — Steven sets
     paypalLive: false             // live PayPal capture is NOT wired in Phase 1 (see deck)
   };
@@ -1128,6 +1131,7 @@ function createMember(name, email, role) {
     keyId: sha(value).slice(0, 10), keyHash: sha(value), role: role || 'member',
     status: role === 'owner' ? 'OWNER' : 'MEMBER', createdAt: Date.now(),
     credits: 0, membership: { status: state.config.testMode ? 'test' : 'none', grantedMonth: '' },
+    refTag: '', referredBy: '', affiliateLedger: [], affiliateMembershipCredited: false,
     slug: '', bio: '', photoB64: ''
   };
   state.members.push(m);
@@ -1193,6 +1197,69 @@ function grantCredits(m, n, reason) {
   return receipt('credits-granted', { member: m.id, credits: n, reason, balance: m.credits });
 }
 function monthKey(d) { return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'); }
+/* ---------------- AFFILIATE + QR (build .25, Steven's order 2026-12-02) ----------------
+   One level only: a referrer earns on their OWN direct referrals,
+   never on referrals-of-referrals. Rewards come from the HOUSE
+   share, never the creator's cut. Attribution is first-touch: a
+   visit carrying ?ref=<tag> plants a 30-day cookie (see the gate
+   at the top of the router); a later signup or purchase reads it. */
+function mintBaseUrl() { return PUBLIC_BASE || 'https://the-mint.onrender.com'; }
+function ensureRefTag(m) {
+  if (!m.refTag) m.refTag = 'r' + sha(m.id + '|' + m.keyId).slice(0, 10);
+  return m.refTag;
+}
+function memberByRefTag(tag) {
+  const t = String(tag || '').trim();
+  if (!t) return null;
+  return state.members.find(m => ensureRefTag(m) === t) || null;
+}
+function refCookieTag(req) {
+  const c = (req.headers.cookie || '').split(';').map(x => x.trim()).find(x => x.startsWith('mint_ref='));
+  return c ? decodeURIComponent(c.slice('mint_ref='.length)) : '';
+}
+function creditAffiliate(referrerId, kind, baseCents, data) {
+  const referrer = memberById(referrerId);
+  if (!referrer) return null;
+  const pct = kind === 'membership' ? state.config.affiliateMembershipPercent : state.config.affiliateSalePercent;
+  const cents = Math.floor(Math.max(0, Math.round(Number(baseCents) || 0)) * pct / 100);
+  if (cents <= 0) return null;
+  if (!Array.isArray(referrer.affiliateLedger)) referrer.affiliateLedger = [];
+  const entry = Object.assign({ id: newId('af'), at: Date.now(), kind, cents }, data || {});
+  referrer.affiliateLedger.push(entry);
+  receipt('affiliate-credit', { member: referrer.id, kind, cents, fromMember: entry.fromMember || null, sale: entry.saleId || null });
+  return entry;
+}
+/* When a member becomes PAID, the member who brought them earns
+   membership credit — once, one level, house-funded. "Paid" here
+   means: a hub rank of PAID or HOST on their link record, or a
+   house membership the deck has marked active for real money
+   (never the old test status, never the owner). */
+function affiliateMembershipIfDue(m) {
+  if (!m || m.role === 'owner' || !m.referredBy || m.affiliateMembershipCredited) return null;
+  const paid = (m.gkHubId && (m.gkRank === 'PAID' || m.gkRank === 'HOST')) || (m.membership && m.membership.status === 'active');
+  if (!paid) return null;
+  m.affiliateMembershipCredited = true;
+  return creditAffiliate(m.referredBy, 'membership', state.config.membershipPriceCents, { fromMember: m.id });
+}
+function qrPngFor(text) {
+  const q = QR.qrMatrix(text);
+  const scale = 10, quiet = 4, dim = (q.size + quiet * 2) * scale;
+  const px = Buffer.alloc(dim * dim * 4);
+  for (let i = 0; i < px.length; i += 4) { px[i] = 255; px[i + 1] = 255; px[i + 2] = 255; px[i + 3] = 255; }
+  for (let y = 0; y < q.size; y++) for (let x = 0; x < q.size; x++) {
+    if (!q.modules[y * q.size + x]) continue;
+    for (let dy = 0; dy < scale; dy++) for (let dx = 0; dx < scale; dx++) {
+      const k = (((y + quiet) * scale + dy) * dim + (x + quiet) * scale + dx) * 4;
+      px[k] = 17; px[k + 1] = 13; px[k + 2] = 10; px[k + 3] = 255;
+    }
+  }
+  return encodePng(dim, dim, px);
+}
+function qrBlock(href, url, label) {
+  return `<div class="card"><h2 style="margin-top:0">Share this book — its QR code</h2>
+<p class="small">This QR code opens this book's page at The Mint. It carries the book owner's referral tag, so a visit or a sale that starts from it is credited to them under the house affiliate program (one level, paid from the house share — the plain terms stand on the profile page).</p>
+<p><a class="btn ghost" href="${href}" download>Download the QR code (PNG)</a> <span class="small mono">${esc(url)}</span></p></div>`;
+}
 /* Monthly allotment: granted once per calendar month to members whose
    membership is active or in test mode — checked at sign-in and on the keeper loop. */
 function maybeMonthlyGrant(m) {
@@ -1526,7 +1593,7 @@ function tapNudgeCard(member) {
   if (!member || !member.gkHubId || member.gkTapNudgeSeen) return '';
   return `<div class="card"><h2 style="margin-top:0">Make this device one-tap</h2>
 <p class="small">Set up Face ID / a passkey once at your membership home, and from then on every Hallsenterprise house is one tap — no password to type, no key to remember.</p>
-<p><a class="btn" href="${GK_HUB_URL}/__gk/me">Set up Face ID at the Gatekeeper</a> <button class="ghost" onclick="fetch('/api/nudge/seen',{method:'POST'}).then(()=>location.reload())">Not now</button></p></div>`;
+<p><a class="btn" href="${GK_HUB_URL}/__gk/me?setup=passkey">Set up Face ID at the Gatekeeper</a> <button class="ghost" onclick="fetch('/api/nudge/seen',{method:'POST'}).then(()=>location.reload())">Not now</button></p></div>`;
 }
 function frontDoor(member) {
   const c = counts();
@@ -1535,7 +1602,9 @@ function frontDoor(member) {
   const strip = FLAGSHIP_CATALOG.slice(0, 8).map(x => `<a href="/catalog/${x.code}" title="${esc(x.title)}">${catalogCoverImg(x)}</a>`).join('');
   const priceLine = cfg.testMode
     ? `<p><span class="badge">TEST MODE</span> Membership is running in test mode: joining costs nothing today and credits are granted free while the foundry is proven. The monthly price will be set by the house before any charge ever exists — nothing is billed by this page.</p>`
-    : `<p>Membership is <b>${money(cfg.membershipPriceCents)} a month</b>, paid through PayPal, and brings <b>${cfg.creditsPerMonth} credits</b> every month.</p>`;
+    : cfg.paypalEmail
+    ? `<p>Membership is <b>${money(cfg.membershipPriceCents)} a month</b>, paid through PayPal, and brings <b>${cfg.creditsPerMonth} credits</b> every month.</p>`
+    : `<p>Membership is <b>${money(cfg.membershipPriceCents)} a month</b> and brings <b>${cfg.creditsPerMonth} credits</b> every month. <b>Paid checkout is not open yet:</b> the house has not set its PayPal address, so no one can be charged today — joining below creates your free account, and the paid door opens the moment the house sets its address. Nothing on this page will ever pretend a charge happened before it did.</p>`;
   return layout('The Audiobook Foundry', member, `
 ${tapNudgeCard(member)}
 <div class="hero"><p class="hero-kicker">THE AUDIOBOOK FOUNDRY</p><h1>THE MINT</h1>
@@ -1656,6 +1725,7 @@ function bookPage(member, b) {
 <tr><td>Fingerprint (SHA-256)</td><td class="mono">${esc(b.fingerprint)}</td></tr>
 </table>${buyBlock}
 <p><a href="/verify?fp=${esc(b.fingerprint)}">Verify this mint on the house ledger →</a></p></div></div>
+${(() => { const cr = memberById(b.creatorId); const tag = cr ? ensureRefTag(cr) : ''; const url = mintBaseUrl() + '/book/' + b.id + (tag ? '?ref=' + tag : ''); return qrBlock('/qr/book-' + b.id + '.png', url, b.title); })()}
 ${memberOriginalPanel(b, listing)}
 ${(() => { const d = cardData(b.id); return d ? mintCardHtml(d) : ''; })()}
 ${(() => { const ed = editionFor(b.id); if (!ed || !ed.copies.length) return ''; return `<div class="card"><h2>Numbered copies of this book (${ed.copies.length} of ${ed.size})</h2>
@@ -1947,6 +2017,15 @@ ${b.ownerId === member.id ? `<form onsubmit="return listBook(this,'${b.id}')"><l
 <p><span class="badge">${member.membership.status === 'test' ? 'MEMBERSHIP · TEST MODE' : 'MEMBERSHIP · ' + esc(member.membership.status.toUpperCase())}</span>
 <b>${member.credits} credits</b> in hand · Earned from sales: <b>${money(earnedTotal)}</b> · Member key ID <span class="mono">${esc(member.keyId)}</span></p>
 ${tapNudgeCard(member)}
+${member.gkHubId ? `<div class="card"><h2>Your Gatekeeper standing</h2><p class="small">Your one membership lives at the Gatekeeper, and this house recognises the standing the hub last gave it: <b>${esc(member.gkRank || 'FREE')}</b>${member.gkRank === 'PAID' ? ' — at The Mint that is PAID standing: your monthly allotment lands at the hub multiplier (x' + (member.gkMult == null ? 10 : member.gkMult) + ')' : member.gkRank === 'HOST' ? ' — at The Mint that is HOST standing, at the hub multiplier (x' + (member.gkMult == null ? 10 : member.gkMult) + ')' : member.gkRank === 'ADMIN' ? ' — ADMIN standing at the hub; this house meters it at its top rate' : ' — FREE standing here until the hub says otherwise'}. Recognition is not enrollment: you chose to join The Mint, and your standing simply carried with you when you did. It changes only when the hub's word changes.</p></div>` : ''}
+${(() => { const cfg = state.config; const active = member.membership && (member.membership.status === 'active' || member.membership.status === 'test'); if (member.role === 'owner' || active) return ''; const note = cfg.paypalEmail ? 'Paid membership is arranged through PayPal with the house (' + esc(cfg.paypalEmail) + ') — use the button and the house will tell you plainly where the payment stands; nothing is charged by this page itself.' : '<b>Paid checkout is not open yet.</b> The house has not set its PayPal address, so paid membership cannot be bought today and this page will not pretend otherwise. Your free account stands as it is; the paid door opens the moment the house sets its address.'; const btn = cfg.paypalEmail ? '<p><button onclick="return joinPaid()">Start paid membership</button></p><p class="small" id="paidMsg"></p>' : ''; return '<div class="card"><h2>Paid membership — ' + money(cfg.membershipPriceCents) + ' a month</h2><p class="small">A paid membership brings <b>' + cfg.creditsPerMonth + ' credits</b> every month. ' + note + '</p>' + btn + '</div>'; })()}
+${(() => { const tag = ensureRefTag(member); const shelf = mintBaseUrl() + '/creator/' + ensureSlug(member); const link = shelf + '?ref=' + tag; const led = (member.affiliateLedger || []).slice().reverse(); const total = (member.affiliateLedger || []).reduce((a, e) => a + e.cents, 0); return `<div class="card"><h2>Your affiliate link &amp; QR</h2>
+<p class="small">Share your link or your QR code and the house remembers that you brought whoever arrives through it. The terms, plainly: <b>one level only</b> — you earn on your own direct referrals, never on theirs. Rewards come <b>from the house's share, never the creator's cut</b>. When a member you brought buys a book on the Community Shelf, you earn <b>${state.config.affiliateSalePercent}% of the house's share</b> of that sale. When a member you brought becomes a paid member, you earn membership credit of <b>${state.config.affiliateMembershipPercent}% of the membership price</b>. That is the whole program — no levels below you, no income promised, amounts land here as they are struck on the chain.</p>
+<p>Your link: <span class="mono">${esc(link)}</span></p>
+<p><a class="btn ghost" href="/qr/creator-${esc(ensureSlug(member))}.png" download>Download your QR code (PNG)</a> <span class="small">It opens <span class="mono">${esc(shelf)}</span> with your tag on it.</span></p>
+<h3>Your affiliate ledger — ${money(total)} earned</h3>
+${led.length ? `<table><tr><th>When</th><th>What</th><th>Amount</th></tr>${led.map(e => `<tr><td>${when(e.at)}</td><td>${e.kind === 'membership' ? 'Membership credit — a member you brought went paid' : 'Sale share — a member you brought bought a book'}</td><td>${money(e.cents)}</td></tr>`).join('')}</table>` : '<p class="small">No affiliate earnings yet. When a sale or a paid membership traces back to your link, its entry is struck here.</p>'}
+</div>`; })()}
 ${member.password ? '' : '<div class="card"><h2>Set your password</h2><p class="small">No password stands on this record yet. Your Gatekeeper sign-in is your normal way in; a password here adds email + password as a second door for this house.</p><form onsubmit="return setPw(this)"><label>New password</label><input name="password" type="password" minlength="8" required><p><button>Set password</button></p><p class="small" id="pwMsg"></p></form></div>'}
 <h2>Your books — the only copies there are</h2>
 ${owned.length ? owned.map(player).join('') : '<div class="card"><p>No books in your library yet. <a href="/make">Commission your first</a> — or claim one from <a href="/store">the Community Shelf</a>.</p></div>'}
@@ -1972,6 +2051,7 @@ ${member.gkHubId ? `<div class="card"><h2>Signing out</h2><p class="small">Signi
 <p class="small">Your recovery key (ID ${esc(member.keyId)}) stands on your record as your recovery identifier — it is never typed into a form; the key itself was shown once, at joining.</p></div>
 <script>
 async function setPw(f){const pw=f.password.value;const r=await fetch('/api/password/set',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})});const j=await r.json().catch(()=>({}));alert(j.ok?'Password set.':(j.error||'Could not set password.'));if(j.ok)location.reload();return false}
+async function joinPaid(){const m=document.getElementById('paidMsg');const r=await fetch('/api/membership/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});const j=await r.json().catch(()=>({}));if(m)m.innerHTML=j.ok?'<span class="ok">'+j.message+'</span>':'<span class="err">'+(j.error||'Paid checkout is not open yet.')+'</span>';return false}
 async function saveProfile(f){const m=document.getElementById('pfMsg');let photoB64='';const inp=document.getElementById('pfPhoto');
  if(inp.files&&inp.files[0]){if(inp.files[0].size>180000){m.innerHTML='<span class="err">That picture is too large — keep it under 180 KB.</span>';return false}
  photoB64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(inp.files[0])})}
@@ -2083,6 +2163,7 @@ ${originalFor(c.code)
   : '<p class="small"><b>This is a copy</b>, sold on Payhip. The original of this book has not been minted yet.</p>'}
 </div></div>
 ${volumeContentsSection(c)}
+${(() => { const ow = state.members.find(m => m.role === 'owner'); const tag = ow ? ensureRefTag(ow) : ''; const url = mintBaseUrl() + '/catalog/' + c.code + (tag ? '?ref=' + tag : ''); return qrBlock('/qr/catalog-' + c.code + '.png', url, c.title); })()}
 ${originalPanel(c)}
 ${originalFor(c.code) ? mintCardHtml(cardData('orig-' + c.code)) : ''}
 ${typesGallery('/creator/' + FLAGSHIP_SLUG)}`);
@@ -2112,6 +2193,7 @@ function creatorPage(member, c, q) {
 <p>${isOwner ? '<span class="badge green">FOUNDING AUTHOR</span> <span class="badge">FLAGSHIP STORE</span>' : '<span class="badge">CREATOR</span>'} <span class="small">Member since ${when(c.createdAt).slice(0, 10)}</span></p>
 ${bio ? `<p style="max-width:640px">${esc(bio)}</p>` : '<p class="small">This creator has not written an author description yet.</p>'}
 </div></div></div>
+${(() => { const tag = ensureRefTag(c); const url = mintBaseUrl() + '/creator/' + ensureSlug(c) + '?ref=' + tag; return `<div class="card"><h2 style="margin-top:0">${esc(c.name)}'s referral QR</h2><p class="small">This QR code opens ${esc(c.name)}'s shelf at The Mint with their referral tag on it — share it anywhere. <a href="/qr/creator-${esc(ensureSlug(c))}.png" download>Download the QR code (PNG)</a> · <span class="mono">${esc(url)}</span></p></div>`; })()}
 <h2>${isOwner ? 'The flagship store' : esc(c.name) + "'s store"}</h2>
 ${isOwner ? `<p class="small">Every book below is Steven E. Hall's own work, sold through his own Payhip store — the Buy button takes you to that book's Payhip page, where checkout happens and Payhip settles to his PayPal. <b>${FLAGSHIP_CATALOG.length} books</b> stand on this shelf: every title in his catalog whose Payhip page is on record. Member and community books are never sold through Payhip — they sell only here at THE MINT.</p>` : `<p class="small">Books minted at THE MINT and offered by their creator. A member book may also stand as an individual product on Payhip — never as part of any subscription, membership, or pass.</p>`}
 ${store}
@@ -2211,14 +2293,16 @@ ${state.books.length ? `<table><tr><th>Book</th><th>Creator</th><th>Pack</th></t
 ${unsent.length ? `<table><tr><th>When</th><th>To</th><th>Subject</th><th>Status</th></tr>${unsent.map(e => `<tr><td>${when(e.at)}</td><td>${esc(e.to)}</td><td>${esc(e.subject)}</td><td><span class="badge red">UNSENT</span></td></tr>`).join('')}</table>` : '<p>The outbox is empty.</p>'}</div>
 <div class="card"><h2>House settings</h2>
 <form onsubmit="return saveSettings(this)">
-<label>Test mode (memberships free, no charge — turn OFF only when PayPal is truly live)</label><select name="testMode"><option value="true" ${cfg.testMode ? 'selected' : ''}>ON — test mode</option><option value="false" ${!cfg.testMode ? 'selected' : ''}>OFF — live pricing</option></select>
-<label>Membership price (USD/month) — placeholder until Steven sets it</label><input name="membershipPrice" type="number" step="0.01" min="0" value="${(cfg.membershipPriceCents / 100).toFixed(2)}">
+<label>Test mode (memberships free, no charge — OFF since build .25 by Steven's order; turn back ON only deliberately)</label><select name="testMode"><option value="true" ${cfg.testMode ? 'selected' : ''}>ON — test mode</option><option value="false" ${!cfg.testMode ? 'selected' : ''}>OFF — live pricing</option></select>
+<label>Membership price (USD/month) — $9.99 set by Steven's order, 2026-12-02</label><input name="membershipPrice" type="number" step="0.01" min="0" value="${(cfg.membershipPriceCents / 100).toFixed(2)}">
 <label>Credits per month</label><input name="creditsPerMonth" type="number" min="0" value="${cfg.creditsPerMonth}">
 <label>Book cost — Short / Standard / Long (credits)</label><input name="costShort" type="number" min="0" value="${cfg.bookCosts.short}" style="max-width:90px"> <input name="costStandard" type="number" min="0" value="${cfg.bookCosts.standard}" style="max-width:90px"> <input name="costLong" type="number" min="0" value="${cfg.bookCosts.long}" style="max-width:90px">
 <label>Creator split (% of what lands)</label><input name="splitPercent" type="number" min="0" max="100" value="${cfg.splitPercent}">
+<label>Affiliate — sale rate (% of the HOUSE share paid to a buyer's direct referrer)</label><input name="affiliateSalePercent" type="number" min="0" max="100" value="${cfg.affiliateSalePercent}">
+<label>Affiliate — membership rate (% of the membership price credited when a referred member goes paid)</label><input name="affiliateMembershipPercent" type="number" min="0" max="100" value="${cfg.affiliateMembershipPercent}">
 <label>PayPal address payments are arranged with</label><input name="paypalEmail" type="email" value="${esc(cfg.paypalEmail)}">
 <p><button>Save settings (struck on the chain)</button></p><p class="small" id="setMsg"></p></form>
-<p class="small">Live PayPal capture (subscriptions + checkout) is <b>not</b> wired in Phase 1 — it waits on Steven's PayPal-side steps. Until then the house runs honestly: test-mode memberships, claims held in this deck, sales completed only on confirmed landings.</p></div>
+<p class="small">The house is <b>out of test mode</b> (build .25): membership stands at the price above. Live PayPal capture is still not wired — while the PayPal address above stands <b>empty</b>, paid checkout degrades honestly (the member is told plainly that paid checkout is not open yet, and no one is charged). Sales still complete only on confirmed landings, in this deck. Affiliate rewards are one level only and come out of the house share, never the creator's cut.</p></div>
 <script>
 async function jpost(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});return r.json().catch(()=>({}))}
 async function orderAct(act,id){const j=await jpost('/api/master/order/'+act,{orderId:id});if(j.ok)location.reload();else alert(j.error||'Failed.')}
@@ -2244,7 +2328,7 @@ async function edIssue(key,kind){const m=document.getElementById('emsg-'+key);m.
  const j=await jpost('/api/master/copy/issue',body);
  if(j.ok){m.innerHTML='<span class="ok">Copy No. '+j.n+' issued — stamped fingerprint '+j.hash.slice(0,20)+'…</span>';setTimeout(()=>location.reload(),1600)}else m.innerHTML='<span class="err">'+(j.error||'Issue failed.')+'</span>'}
 async function edTransfer(copyId){const sel=document.getElementById('tcp-'+copyId);const j=await jpost('/api/master/copy/transfer',{copyId,toMemberId:sel.value});if(j.ok)location.reload();else alert(j.error||'Failed.')}
-async function saveSettings(f){const body={testMode:f.testMode.value==='true',membershipPriceCents:Math.round(parseFloat(f.membershipPrice.value||'0')*100),creditsPerMonth:parseInt(f.creditsPerMonth.value||'0',10),bookCosts:{short:parseInt(f.costShort.value||'0',10),standard:parseInt(f.costStandard.value||'0',10),long:parseInt(f.costLong.value||'0',10)},splitPercent:parseInt(f.splitPercent.value||'50',10),paypalEmail:f.paypalEmail.value};
+async function saveSettings(f){const body={testMode:f.testMode.value==='true',membershipPriceCents:Math.round(parseFloat(f.membershipPrice.value||'0')*100),creditsPerMonth:parseInt(f.creditsPerMonth.value||'0',10),bookCosts:{short:parseInt(f.costShort.value||'0',10),standard:parseInt(f.costStandard.value||'0',10),long:parseInt(f.costLong.value||'0',10)},splitPercent:parseInt(f.splitPercent.value||'50',10),paypalEmail:f.paypalEmail.value,affiliateSalePercent:parseInt(f.affiliateSalePercent.value||'10',10),affiliateMembershipPercent:parseInt(f.affiliateMembershipPercent.value||'10',10)};
  const j=await jpost('/api/master/settings',body);document.getElementById('setMsg').innerHTML=j.ok?'<span class="ok">Saved — receipt #'+j.receipt+'.</span>':'<span class="err">'+(j.error||'Failed.')+'</span>';return false}
 </script>`);
 }
@@ -2425,6 +2509,7 @@ function gkLinkMember(hubMember, deviceId) {
   m.gkHubId = hubMember.id;
   m.gkRank = hubMember.rank || 'FREE';
   m.gkMult = (hubMember.paidMultiplier === undefined ? 1 : hubMember.paidMultiplier);
+  affiliateMembershipIfDue(m);
   save();
   return m;
 }
@@ -2577,6 +2662,20 @@ const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://localhost');
   const p = u.pathname;
   try {
+    /* ----- AFFILIATE first-touch capture (build .25): a visit
+       carrying ?ref=<tag> plants a 30-day mint_ref cookie — only
+       if none stands (first touch wins) — and redirects to the
+       same page without the tag, so links stay clean and a later
+       signup or purchase credits the right referrer. ----- */
+    if (req.method === 'GET' && u.searchParams.get('ref') && !p.startsWith('/qr/')) {
+      const tag = u.searchParams.get('ref');
+      const clean = new URL(u.toString()); clean.searchParams.delete('ref');
+      const dest = clean.pathname + (clean.search || '');
+      const headers = { Location: dest };
+      if (memberByRefTag(tag) && !refCookieTag(req)) headers['Set-Cookie'] = 'mint_ref=' + encodeURIComponent(tag) + '; HttpOnly; Path=/; SameSite=Lax; Max-Age=' + (30 * 86400);
+      res.writeHead(302, headers);
+      return res.end();
+    }
     /* ----- the membership pass gate (build .20) ----- */
     if (await gkGate(req, res, u)) return;
     /* ----- public pages ----- */
@@ -2628,6 +2727,26 @@ const server = http.createServer(async (req, res) => {
       if (!ed) return send(res, 404, 'text/html', layout('Not found', sessionMember(req), '<h1>404</h1><p>That edition is not on this registry.</p>'));
       return send(res, 200, 'text/html', editionPage(sessionMember(req), ed));
     }
+    if (p.startsWith('/qr/') && req.method === 'GET') {
+      const raw = decodeURIComponent(p.slice('/qr/'.length)).replace(/\.png$/, '');
+      let target = null;
+      if (raw.startsWith('catalog-')) {
+        const c = FLAGSHIP_CATALOG.find(x => x.code === raw.slice('catalog-'.length));
+        const ow = state.members.find(m => m.role === 'owner');
+        if (c && ow) target = mintBaseUrl() + '/catalog/' + c.code + '?ref=' + ensureRefTag(ow);
+      } else if (raw.startsWith('book-')) {
+        const b = state.books.find(x => x.id === raw.slice('book-'.length));
+        const cr = b ? memberById(b.creatorId) : null;
+        if (b && cr) target = mintBaseUrl() + '/book/' + b.id + '?ref=' + ensureRefTag(cr);
+      } else if (raw.startsWith('creator-')) {
+        const c = memberBySlug(raw.slice('creator-'.length));
+        if (c) target = mintBaseUrl() + '/creator/' + ensureSlug(c) + '?ref=' + ensureRefTag(c);
+      }
+      if (!target) return send(res, 404, 'text/plain', 'No QR code stands for that page.');
+      const png = qrPngFor(target);
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': png.length, 'Content-Disposition': 'attachment; filename="the-mint-qr.png"', 'Cache-Control': 'no-cache' });
+      return res.end(png);
+    }
     if (p.startsWith('/card/') && req.method === 'GET') {
       const raw = decodeURIComponent(p.slice('/card/'.length));
       if (raw.endsWith('.png')) {
@@ -2655,7 +2774,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/version' && req.method === 'GET') {
       const chain = verifyChain();
-      return sendJson(res, 200, { ok: true, build: BUILD, release: RELEASE, chain: { ok: chain.ok, receipts: state.receipts.length }, counts: counts(), testMode: state.config.testMode, vault: { enabled: vault.enabled(), restored: vault.status().restored, lastBackup: vault.status().last.state, lastBackupAt: vault.status().last.at || null } });
+      return sendJson(res, 200, { ok: true, build: BUILD, release: RELEASE, chain: { ok: chain.ok, receipts: state.receipts.length }, counts: counts(), testMode: state.config.testMode, membership: { priceCents: state.config.membershipPriceCents, paypalSet: !!state.config.paypalEmail }, affiliate: { salePercent: state.config.affiliateSalePercent, membershipPercent: state.config.affiliateMembershipPercent }, vault: { enabled: vault.enabled(), restored: vault.status().restored, lastBackup: vault.status().last.state, lastBackupAt: vault.status().last.at || null } });
     }
     /* ----- member pages ----- */
     if (p === '/make' && req.method === 'GET') return send(res, 200, 'text/html', makerPage(sessionMember(req), u.searchParams.get('genre') || ''));
@@ -2765,6 +2884,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (memberByEmail(email)) return sendJson(res, 400, { ok: false, error: 'That email already holds a membership. Sign in instead.' });
       const made = createMember(name, email, 'member');
+      { const refBy = memberByRefTag(refCookieTag(req)); if (refBy && refBy.id !== made.member.id) { made.member.referredBy = refBy.id; receipt('affiliate-attributed', { member: made.member.id, referrer: refBy.id, via: 'signup' }); } }
       if (bd.password) made.member.password = hashPassword(bd.password);
       receipt('member-born', { member: made.member.id, keyId: made.member.keyId, role: 'member' });
       made.member.membership.grantedMonth = monthKey(new Date());
@@ -2909,12 +3029,33 @@ const server = http.createServer(async (req, res) => {
       const listing = state.listings.find(l => l.id === bd.listingId && l.status === 'approved');
       if (!listing) return sendJson(res, 400, { ok: false, error: 'That listing is not standing on the shelf.' });
       if (listing.sellerId === m.id) return sendJson(res, 400, { ok: false, error: 'The book is already yours.' });
+      if (!m.referredBy) { const refBy = memberByRefTag(refCookieTag(req)); if (refBy && refBy.id !== m.id) { m.referredBy = refBy.id; receipt('affiliate-attributed', { member: m.id, referrer: refBy.id, via: 'purchase' }); } }
       const sale = { id: newId('s'), listingId: listing.id, bookId: listing.bookId, buyerId: m.id, sellerId: listing.sellerId, priceCents: listing.priceCents, status: 'held', at: Date.now(), landedCents: 0, creatorCents: 0, houseCents: 0, completedAt: 0 };
       state.sales.push(sale);
       listing.status = 'held';
       receipt('sale-held', { sale: sale.id, book: sale.bookId, buyer: m.id, seller: sale.sellerId, priceCents: sale.priceCents });
       saveNow();
       return sendJson(res, 200, { ok: true, message: 'Claimed. Your order is held in the house: arrange the ' + money(sale.priceCents) + ' payment through PayPal with the house' + (state.config.paypalEmail ? ' (' + state.config.paypalEmail + ')' : '') + ' and the moment the house confirms it landed, the book moves to your library on the ledger. Nothing has been charged by this page.' });
+    }
+    /* ----- paid membership (build .25): checkout degrades
+       honestly while the house PayPal address slot stands empty;
+       the deck activation is the house's confirmed-landing door,
+       the same pattern as a held sale: money first, then standing. ----- */
+    if (p === '/api/membership/checkout' && req.method === 'POST') {
+      const m = sessionMember(req); if (!m) return sendJson(res, 401, { ok: false, error: 'Sign in first.' });
+      if (!state.config.paypalEmail) return sendJson(res, 200, { ok: false, error: 'Paid checkout is not open yet. The house has not set its PayPal address, so a paid membership (' + money(state.config.membershipPriceCents) + ' a month) cannot be bought today — nothing has been charged, and this page will not pretend otherwise.' });
+      return sendJson(res, 200, { ok: true, message: 'Paid membership is ' + money(state.config.membershipPriceCents) + ' a month, arranged through PayPal with the house (' + state.config.paypalEmail + '). The house confirms each landing from its Command Deck before a membership is marked paid — nothing is charged by this page itself.' });
+    }
+    if (p === '/api/master/membership/activate' && req.method === 'POST') {
+      const om = sessionMember(req); if (!om || om.role !== 'owner') return sendJson(res, 403, { ok: false });
+      const bd = await readJson(req);
+      const mem = memberById(String(bd.memberId || ''));
+      if (!mem || mem.role === 'owner') return sendJson(res, 400, { ok: false, error: 'A member of the house is needed.' });
+      mem.membership.status = 'active';
+      const aff = affiliateMembershipIfDue(mem);
+      receipt('membership-activated', { member: mem.id, priceCents: state.config.membershipPriceCents, affiliateCents: aff ? aff.cents : 0 });
+      saveNow();
+      return sendJson(res, 200, { ok: true, affiliateCents: aff ? aff.cents : 0 });
     }
     /* ----- command deck ----- */
     const ownerOnly = () => { const m = sessionMember(req); return (m && m.role === 'owner') ? m : null; };
@@ -3007,6 +3148,7 @@ const server = http.createServer(async (req, res) => {
       const listing = state.listings.find(l => l.id === s.listingId);
       if (listing) listing.status = 'sold';
       state.earnings.push({ id: newId('er'), memberId: s.sellerId, at: Date.now(), cents: s.creatorCents, kind: 'sale-split', saleId: s.id, bookId: s.bookId });
+      { const buyer = memberById(s.buyerId); if (buyer && buyer.referredBy && buyer.referredBy !== s.sellerId) creditAffiliate(buyer.referredBy, 'sale', s.houseCents, { fromMember: s.buyerId, saleId: s.id }); else if (buyer && buyer.referredBy) creditAffiliate(buyer.referredBy, 'sale', s.houseCents, { fromMember: s.buyerId, saleId: s.id }); }
       state.counters.salesCompleted += 1;
       receipt('sale-completed', { sale: s.id, book: s.bookId, priceCents: s.priceCents, landedCents: landed, creatorCents: s.creatorCents, houseCents: s.houseCents });
       receipt('ownership-transferred', { book: s.bookId, from: s.sellerId, to: s.buyerId, sale: s.id });
@@ -3186,6 +3328,8 @@ const server = http.createServer(async (req, res) => {
       if (bd.bookCosts) for (const k of ['short', 'standard', 'long']) if (bd.bookCosts[k] != null) state.config.bookCosts[k] = Math.max(0, Math.round(Number(bd.bookCosts[k]) || 0));
       if (bd.splitPercent != null) state.config.splitPercent = Math.min(100, Math.max(0, Math.round(Number(bd.splitPercent) || 0)));
       if (bd.paypalEmail != null) state.config.paypalEmail = String(bd.paypalEmail).slice(0, 120);
+      if (bd.affiliateSalePercent != null) state.config.affiliateSalePercent = Math.min(100, Math.max(0, Math.round(Number(bd.affiliateSalePercent) || 0)));
+      if (bd.affiliateMembershipPercent != null) state.config.affiliateMembershipPercent = Math.min(100, Math.max(0, Math.round(Number(bd.affiliateMembershipPercent) || 0)));
       const r = receipt('settings-changed', { keys: Object.keys(bd), before: { testMode: before.testMode, membershipPriceCents: before.membershipPriceCents, creditsPerMonth: before.creditsPerMonth }, after: { testMode: state.config.testMode, membershipPriceCents: state.config.membershipPriceCents, creditsPerMonth: state.config.creditsPerMonth } });
       saveNow();
       return sendJson(res, 200, { ok: true, receipt: r.seq });
@@ -3294,6 +3438,22 @@ setInterval(() => {
    What a diskless restart cannot restore — members, books, files, chain —
    is documented in the Command Deck, not hidden. */
 function bootSeed() {
+  /* BUILD .25 ONE-TIME LANDING: a living state's stored config
+     predates this build (test mode ON, price placeholder 0). On
+     the first .25 boot only, land Steven's 2026-12-02 order —
+     test mode OFF, $9.99/month, affiliate rates at their defaults —
+     and strike it on the chain. The legA25 flag makes it one-time:
+     later deck changes stand untouched. Fresh genesis states get
+     the same values from defaultConfig() itself. */
+  if (state.config && !state.config.legA25) {
+    state.config.testMode = false;
+    state.config.membershipPriceCents = 999;
+    if (state.config.affiliateSalePercent == null) state.config.affiliateSalePercent = 10;
+    if (state.config.affiliateMembershipPercent == null) state.config.affiliateMembershipPercent = 10;
+    state.config.legA25 = true;
+    receipt('settings-changed', { keys: ['testMode', 'membershipPriceCents', 'affiliateSalePercent', 'affiliateMembershipPercent'], note: 'Build .25 landing (Steven order 2026-12-02): out of test mode, membership $9.99/month, affiliate program live at 10%/10% of house-side amounts. PayPal address slot untouched — it stands as it stood (empty unless the deck set it).' });
+  }
+  for (const m of state.members) ensureRefTag(m);
   const envKey = process.env.MINT_OWNER_KEY;
   const existingOwner = state.members.find(m => m.role === 'owner');
   if (envKey && existingOwner && existingOwner.keyHash !== sha(envKey)) {
