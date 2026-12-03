@@ -15,8 +15,8 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 
-const BUILD = '2026.12.02.25';
-const RELEASE = 'THE MINT \u2014 QR codes, the affiliate program, and out of test mode (2026-12-02, build .25): every book and every member shelf carries a downloadable QR code bearing the owner\u2019s referral tag; the affiliate program pays one level only, from the house share only \u2014 10% of the house share of a sale your referral drives, and membership credit of 10% of the price when a member you brought goes paid \u2014 both rates deck-settable in one config slot each; membership stands at $9.99 a month with test mode OFF, and because the house PayPal address slot stands empty, paid checkout degrades honestly (it says plainly that paid checkout is not open yet and charges no one); a signed-in hub member\u2019s Gatekeeper standing is recognised and shown on their Mint profile \u2014 recognition is not enrollment: the member still chooses to join this house. Earlier: the membership pass (2026-12-01): the one Gatekeeper membership now reaches this house \u2014 sign-in and join relay server-to-server to the hub, the device cookie lands members here already signed in, the monthly allotment reads its multiplier live from the hub terms, the standing door answers the hub, and a recorded volume sale mints the buyer a copy of the volume plus a copy of every book inside it. Inert until GK_MEMBERSHIP_SECRET stands in this service\u2019s environment; the house\u2019s own doors work exactly as before until then. The Mint\u2019s payments stay its own, untouched by this pass.';
+const BUILD = '2026.12.02.26';
+const RELEASE = 'THE MINT \u2014 QR codes, the affiliate program, and out of test mode (2026-12-02, build .25). THE JOIN CONFIRMATION (build .26, Steven’s addition to Leg A, 2026-12-02): every join now ENDS at a member-facing confirmation page (/joined) telling the new member four things in one place: (1) they are now a member of The Mint; (2) their standing, worded honestly about payment — while the house PayPal slot stands empty, paid checkout is not open, nothing has been charged, and the confirmation says so instead of claiming a paid membership; (3) where their profiles live — their Mint profile (My Library) and their master profile, My Gatekeeper — My Account, both linked; (4) their personal referral link and QR code with the one-line affiliate truth (one level only, house-funded, no income promised). A referral join lands on the same confirmation with the referrer named on it, and a welcome banner stands on every page until the member has seen their confirmation, so a hub-born join riding the Gatekeeper landing is greeted by it on arrival. Earlier (build .25): every book and every member shelf carries a downloadable QR code bearing the owner\u2019s referral tag; the affiliate program pays one level only, from the house share only \u2014 10% of the house share of a sale your referral drives, and membership credit of 10% of the price when a member you brought goes paid \u2014 both rates deck-settable in one config slot each; membership stands at $9.99 a month with test mode OFF, and because the house PayPal address slot stands empty, paid checkout degrades honestly (it says plainly that paid checkout is not open yet and charges no one); a signed-in hub member\u2019s Gatekeeper standing is recognised and shown on their Mint profile \u2014 recognition is not enrollment: the member still chooses to join this house. Earlier: the membership pass (2026-12-01): the one Gatekeeper membership now reaches this house \u2014 sign-in and join relay server-to-server to the hub, the device cookie lands members here already signed in, the monthly allotment reads its multiplier live from the hub terms, the standing door answers the hub, and a recorded volume sale mints the buyer a copy of the volume plus a copy of every book inside it. Inert until GK_MEMBERSHIP_SECRET stands in this service\u2019s environment; the house\u2019s own doors work exactly as before until then. The Mint\u2019s payments stay its own, untouched by this pass.';
 const PORT = process.env.PORT || 3216;
 const ROOT = __dirname;
 const RUNTIME = process.env.MINT_RUNTIME_DIR || path.join(ROOT, 'data', 'runtime');
@@ -1132,6 +1132,7 @@ function createMember(name, email, role) {
     status: role === 'owner' ? 'OWNER' : 'MEMBER', createdAt: Date.now(),
     credits: 0, membership: { status: state.config.testMode ? 'test' : 'none', grantedMonth: '' },
     refTag: '', referredBy: '', affiliateLedger: [], affiliateMembershipCredited: false,
+    welcomePending: role !== 'owner',
     slug: '', bio: '', photoB64: ''
   };
   state.members.push(m);
@@ -1563,7 +1564,7 @@ function layout(title, member, body) {
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} — THE MINT</title><style>${CSS}</style></head><body>
 <header class="top"><div class="wrap"><a class="brand" href="/">THE MINT</a><nav>${nav}</nav></div></header>
-<div class="wrap">${body}</div>
+<div class="wrap">${member && member.welcomePending ? `<div class="card" style="border:1px solid var(--copper2)"><h2 style="margin-top:0">Welcome to The Mint — your membership confirmation stands ready</h2><p class="small">You are a member of this house now. Your confirmation — that you are a member, your standing, where your profiles live, and your personal referral link &amp; QR code — stands on one page:</p><p><a class="btn" href="/joined">See my membership confirmation</a></p></div>` : ''}${body}</div>
 <footer><div class="wrap"><div class="foot-mark">THE MINT</div>
 <p class="foot-line">THE MINT by Hallsenterprise — the audiobook foundry. Every book one of one, minted on this house's own ledger.</p>
 <nav class="footlinks" aria-label="House links"><a class="btn ghost footpill" href="/#catalog">The public catalog</a><a class="btn ghost footpill" href="/search">Search the catalog</a><a class="btn ghost footpill" href="/make">The Maker — commission a book</a><a class="btn ghost footpill" href="/creator/${FLAGSHIP_SLUG}">Steven E. Hall's store</a><a class="btn ghost footpill" href="/store">Community Shelf</a><a class="btn ghost footpill" href="/creators">Creators</a><a class="btn ghost footpill" href="/verify">Verify a Mint</a></nav>
@@ -1650,7 +1651,8 @@ ${typesGallery('')}
 <label>Password</label><input name="password" type="password" required minlength="8" maxlength="200">
 <p><button>Join the Mint</button></p><p class="small" id="joinMsg"></p></form>
 ${gkArmedCached() ? '<p class="small">Joining here mints the <b>one membership</b> — the same Gatekeeper account opens every Hallsenterprise house, this one included. You will land at the Gatekeeper for one moment while your sign-in is planted on this device, then come straight back here, signed in.</p>' : ''}
-<p class="small">You will not need to remember a key to get in: this device remembers you, and Face ID at the Gatekeeper makes any new device one tap. A personal <b>recovery key</b> is minted when you join — shown once — for the day you are locked out of everything else.</p></div>
+<p class="small">You will not need to remember a key to get in: this device remembers you, and Face ID at the Gatekeeper makes any new device one tap. A personal <b>recovery key</b> is minted when you join — shown once — for the day you are locked out of everything else.</p>
+<p class="small">The moment you join, your <b>membership confirmation</b> stands ready on its own page: it tells you that you are a member, your standing, where your profiles live, and your personal referral link &amp; QR code.</p></div>
 <div class="card" id="signin"><h2>Sign in</h2>
 ${gkArmedCached() ? '<p class="small">Your Gatekeeper membership signs you in here too.</p>' : ''}
 <p><a class="btn" href="${GK_HUB_URL}/__gk/home">Sign in with Face ID</a></p>
@@ -1664,8 +1666,8 @@ ${gkArmedCached() ? '<p class="small">Your Gatekeeper membership signs you in he
 async function post(u,b){const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});return{st:r.status,j:await r.json().catch(()=>({}))}}
 async function joinUp(f){const m=document.getElementById('joinMsg');const{st,j}=await post('/api/signup',{name:f.name.value,email:f.email.value,password:f.password.value});
  if(!j.ok){m.innerHTML='<span class="err">'+(j.error||'Join failed.')+'</span>';return false}
- if(j.gkLand){m.innerHTML='<span class="ok">Your one membership is minted at the Gatekeeper. Taking you there for one moment to plant your sign-in on this device…</span>';setTimeout(()=>location.href=j.gkLand,900);return false}
- m.innerHTML='<span class="ok">You are in — this device remembers you now. Your recovery key, shown once, for the day you are locked out of everything else:</span><br><span class="mono">'+j.keyValue+'</span><br><span class="small">Taking you to your library…</span>';setTimeout(()=>location.href='/profile',1800);return false}
+ if(j.gkLand){m.innerHTML='<span class="ok">Your one membership is minted at the Gatekeeper. Taking you there for one moment to plant your sign-in on this device… When you land back here, your membership confirmation — your standing, your profiles, and your referral link &amp; QR code — will be waiting at the top of the page.</span>';setTimeout(()=>location.href=j.gkLand,900);return false}
+ m.innerHTML='<span class="ok">You are a member of The Mint now — this device remembers you. Your recovery key, shown once, for the day you are locked out of everything else:</span><br><span class="mono">'+j.keyValue+'</span><br><span class="small">Write it down. Then read your membership confirmation — it tells you that you are a member, your standing, where your profiles live, and your personal referral link &amp; QR code:</span><br><a class="btn" href="/joined">See my membership confirmation</a>';return false}
 async function signInPw(f){const m=document.getElementById('pwMsg');const{j}=await post('/api/signin/password',{email:f.email.value,password:f.password.value});
  if(!j.ok){m.innerHTML='<span class="err">'+(j.error||'Sign-in failed.')+'</span>';return false} location.href=j.gkLand||'/profile';return false}
 </script>`);
@@ -2059,6 +2061,66 @@ async function saveProfile(f){const m=document.getElementById('pfMsg');let photo
  m.innerHTML=j.ok?'<span class="ok">Profile saved — see it at <a href="'+j.url+'">'+j.url+'</a></span>':'<span class="err">'+(j.error||'Could not save.')+'</span>';return false}
 async function listBook(f,bookId){const m=document.getElementById('lb-'+bookId);const cents=Math.round(parseFloat(f.price.value)*100);const r=await fetch('/api/list',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bookId,priceCents:cents})});const j=await r.json().catch(()=>({}));m.innerHTML=j.ok?'<span class="ok">'+j.message+'</span>':'<span class="err">'+(j.error||'Listing failed.')+'</span>';if(j.ok)setTimeout(()=>location.reload(),1800);return false}
 </script>`);
+}
+
+/* ---------------- THE JOIN CONFIRMATION (build .26, Steven's
+   addition to Leg A, 2026-12-02) ----------------
+   Every join ENDS at this page. It tells the new member, in one
+   place: (1) they are now a member; (2) their standing/rank —
+   worded honestly about payment (while the house PayPal slot
+   stands empty, paid checkout is not open, nothing has been
+   charged, and no paid standing is claimed); (3) where their
+   profiles live — the Mint profile and the hub master profile
+   (My Gatekeeper — My Account), both linked; (4) their personal
+   referral link + QR with the one-line affiliate truth. The same
+   page serves a native join, a referral join (referrer named on
+   it), and a hub-born join (whose browser rides the Gatekeeper
+   landing and meets the welcome banner — layout() — on arrival;
+   visiting this page clears the banner). */
+function memberStandingLine(member) {
+  const cfg = state.config;
+  if (member.role === 'owner') return 'Your standing: <b>OWNER</b> of this house.';
+  if (member.gkHubId) {
+    const r = member.gkRank || 'FREE';
+    const mult = member.gkMult == null ? 10 : member.gkMult;
+    if (r === 'PAID') return 'Your standing: <b>PAID</b> — your one Gatekeeper membership carries PAID rank, and at The Mint your monthly allotment lands at the hub multiplier (x' + mult + '). No charge was made by this page; your paid standing is the hub\u2019s word, recognised here.';
+    if (r === 'HOST') return 'Your standing: <b>HOST</b> — your one Gatekeeper membership carries HOST rank, and at The Mint your monthly allotment lands at the hub multiplier (x' + mult + ').';
+    if (r === 'ADMIN') return 'Your standing: <b>ADMIN</b> at the Gatekeeper; this house meters it at its top rate.';
+    return 'Your standing: <b>FREE</b> — your one Gatekeeper membership carries FREE rank, and this house recognises it exactly as it stands. The Mint\u2019s own paid membership is ' + money(cfg.membershipPriceCents) + ' a month and stands separately, in point 2 of your Mint profile.';
+  }
+  const st = member.membership && member.membership.status;
+  if (st === 'active') return 'Your standing: <b>PAID MEMBER</b> of The Mint — your paid membership stands active at ' + money(cfg.membershipPriceCents) + ' a month.';
+  if (st === 'test') return 'Your standing: <b>MEMBER (test standing)</b> of The Mint.';
+  if (cfg.paypalEmail) return 'Your standing: <b>MEMBER</b> of The Mint — a free member today. Paid membership is ' + money(cfg.membershipPriceCents) + ' a month, arranged through PayPal with the house; joining here charged nothing, and your standing becomes PAID only when the house confirms a payment has landed.';
+  return 'Your standing: <b>MEMBER</b> of The Mint — a free member today. Paid membership is ' + money(cfg.membershipPriceCents) + ' a month, but <b>paid checkout is not open yet</b>: the house has not set its PayPal address, so <b>nothing has been charged</b> and no paid standing is claimed. Your membership is recorded and stands exactly as it is; the paid door opens the moment the house sets its address.';
+}
+function joinedPage(member) {
+  const cfg = state.config;
+  const tag = ensureRefTag(member);
+  const slug = ensureSlug(member);
+  const shelf = mintBaseUrl() + '/creator/' + slug;
+  const link = shelf + '?ref=' + tag;
+  const referrer = member.referredBy ? memberById(member.referredBy) : null;
+  const hubNote = member.gkHubId
+    ? 'That is the home of the one membership across every Hallsenterprise house — your standing, your houses, and your devices stand there, and this Mint membership is one of them.'
+    : 'That page is the home of the one membership across every Hallsenterprise house. Your Mint membership stands on this house\u2019s own roll today; the master profile stands ready for you there whenever the one membership is yours.';
+  return layout('Welcome — you are a member', member, `<h1>Welcome to The Mint, ${esc(member.name)} — you are a member now.</h1>
+<p>Your join is complete and your membership is recorded on this house's ledger. This page is your confirmation. It tells you four things, plainly:</p>
+<div class="card"><h2 style="margin-top:0">1 · You are a member</h2>
+<p><b>${esc(member.name)}</b> is now a member of The Mint — joined ${when(member.createdAt)}. This device remembers you: you are signed in, and your library stands ready below.</p>
+${referrer ? `<p>You came to us through <b>${esc(referrer.name)}</b>'s referral link, and they stand recorded as your referrer. The confirmation that stands for you is the same one every member gets — in full.</p>` : ''}
+<p class="small">Your recovery key (ID <span class="mono">${esc(member.keyId)}</span>) was shown once, at the moment you joined. It is your recovery identifier for the day every other door fails you; it is never typed into a form.</p></div>
+<div class="card"><h2 style="margin-top:0">2 · Your standing</h2>
+<p>${memberStandingLine(member)}</p>
+<p>You hold <b>${member.credits} credits</b> in hand — your joining allotment, granted on the chain.</p></div>
+<div class="card"><h2 style="margin-top:0">3 · Where your profiles live</h2>
+<p>Your Mint profile — your library, your credits, your listings and your ledgers — is <a href="/profile"><b>My Library</b></a>, at <span class="mono">${esc(mintBaseUrl())}/profile</span>.</p>
+<p>Your master profile is <a href="${GK_HUB_URL}/__gk/me"><b>My Gatekeeper — My Account</b></a>. ${hubNote}</p></div>
+<div class="card"><h2 style="margin-top:0">4 · Your referral link &amp; QR code</h2>
+<p>Your personal referral link: <span class="mono">${esc(link)}</span></p>
+<p><img src="/qr/creator-${esc(slug)}.png?inline=1" alt="Your personal referral QR code" width="220" height="220" style="background:#fff"> <a class="btn ghost" href="/qr/creator-${esc(slug)}.png" download>Download your QR code (PNG)</a></p>
+<p>Share your link or your QR code: when a member you brought becomes a paid member, you earn membership credit of <b>${cfg.affiliateMembershipPercent}% of the membership price</b>, and when they buy on the Community Shelf you earn <b>${cfg.affiliateSalePercent}% of the house's share</b> of the sale — <b>one level only, paid by the house, never from the creator's cut, and no income is promised</b>. What you earn lands in the affiliate ledger on <a href="/profile">your profile</a>, struck on the chain as it happens.</p></div>
+<p><a class="btn" href="/profile">Go to my library</a> <a class="btn ghost" href="/store">Browse the Community Shelf</a> <a class="btn ghost" href="/make">Commission a book</a></p>`);
 }
 
 /* ---------------- creator profiles & stores ---------------- */
@@ -2687,6 +2749,12 @@ const server = http.createServer(async (req, res) => {
       const rd = await gkHouseRules();
       return send(res, 200, 'text/html', rulesPanelPage(m, rd, u.searchParams.get('to') || '/'));
     }
+    if (p === '/joined' && req.method === 'GET') {
+      const m = sessionMember(req);
+      if (!m) return gkRedirect(res, '/#join', []);
+      if (m.welcomePending) { m.welcomePending = false; save(); }
+      return send(res, 200, 'text/html', joinedPage(m));
+    }
     if (p === '/search' && req.method === 'GET') return send(res, 200, 'text/html', searchPage(sessionMember(req), u.searchParams.get('q') || '', u.searchParams.get('theme') || '', u.searchParams.get('sort') || ''));
     if (p === '/store' && req.method === 'GET') return send(res, 200, 'text/html', storePage(sessionMember(req), u.searchParams.get('q') || ''));
     if (p === '/creators' && req.method === 'GET') return send(res, 200, 'text/html', creatorsIndex(sessionMember(req)));
@@ -2744,7 +2812,7 @@ const server = http.createServer(async (req, res) => {
       }
       if (!target) return send(res, 404, 'text/plain', 'No QR code stands for that page.');
       const png = qrPngFor(target);
-      res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': png.length, 'Content-Disposition': 'attachment; filename="the-mint-qr.png"', 'Cache-Control': 'no-cache' });
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Content-Length': png.length, 'Content-Disposition': (u.searchParams.get('inline') ? 'inline' : 'attachment') + '; filename="the-mint-qr.png"', 'Cache-Control': 'no-cache' });
       return res.end(png);
     }
     if (p.startsWith('/card/') && req.method === 'GET') {
@@ -2891,7 +2959,7 @@ const server = http.createServer(async (req, res) => {
       grantCredits(made.member, state.config.creditsPerMonth, state.config.testMode ? 'joining-allotment (test mode)' : 'joining-allotment');
       const token = startSession(made.member.id);
       saveNow();
-      return sendJson(res, 200, { ok: true, keyValue: made.keyValue, keyId: made.member.keyId, credits: made.member.credits }, { 'Set-Cookie': sessionCookie(token) });
+      return sendJson(res, 200, { ok: true, keyValue: made.keyValue, keyId: made.member.keyId, credits: made.member.credits, joined: '/joined', standing: made.member.membership.status, referredBy: made.member.referredBy || null }, { 'Set-Cookie': sessionCookie(token) });
     }
     if (p === '/api/signin/password' && req.method === 'POST') {
       const bd = await readJson(req);

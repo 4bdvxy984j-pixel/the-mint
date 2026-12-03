@@ -29,6 +29,28 @@ fence: member books are INDIVIDUAL Payhip products only — never inside
 any Payhip subscription/membership/pass (those carry Steven's catalog
 only).
 
+THE JOIN CONFIRMATION (build 2026.12.02.26, 2026-12-02, Steven's
+addition to Leg A): every join now ENDS at a member-facing
+confirmation page (`/joined`) that tells the new member, in one
+place, four things: (1) they are now a member of The Mint;
+(2) their standing/rank — hub rank for a Gatekeeper-linked
+member, or this house's own membership standing — worded
+honestly about payment: while the house PayPal address slot
+stands empty, paid checkout is not open, nothing has been
+charged, and the confirmation says exactly that instead of
+claiming a paid membership; (3) where their profiles live —
+their Mint profile (My Library, `/profile`) and their master
+profile, My Gatekeeper — My Account, both linked; (4) their
+personal referral link and QR code, with the one-line affiliate
+truth (one level only, house-funded, no income promised). A
+member who joins through a referral link lands on the same
+confirmation, with their referrer named on it. A welcome banner
+stands on every page until the member has seen their
+confirmation, so a hub-born join — whose browser rides the
+Gatekeeper landing — is greeted by it on arrival. The QR route
+gained an `?inline=1` mode so the confirmation can show the QR
+image itself, not only the download.
+
 QR CODES + THE AFFILIATE PROGRAM + OUT OF TEST MODE
 (build 2026.12.02.25, 2026-12-02, Steven's order): every catalog
 book page and every member book page carries a downloadable QR
