@@ -11,6 +11,22 @@ listings need owner approval; a claim holds the sale in the deck until the
 owner confirms the PayPal payment actually landed — only then does ownership
 transfer on the chain and the creator's 50% of the landed amount accrue.
 
+CREATOR PAYPAL PAYOUTS (build 2026.12.03.28, 2026-12-03, Steven's
+order): every creator record carries the creator's own PayPal
+address, set on their profile under the plain words "Your PayPal
+— where your 50% gets paid". When the owner confirms a sale, the
+payout record (the sale, its earnings entry, and the
+sale-completed chain receipt) names that address; the Command
+Deck shows it beside the member and beside the held sale. A sale
+confirmed for a creator with no address on file records the
+payout as missing — plainly, never invented.
+
+MEMBER REMOVAL DOOR (finishing run, 2026-12-03): the Command Deck
+can strike a member from the roll — owner-only, refused for the
+owner record itself, struck on the chain as a member-removed
+receipt, with the member's sessions ended in the same stroke.
+First used to remove the vault drill's test member.
+
 Every member also keeps a public creator profile (`/creator/<slug>`):
 profile picture (uploadable, or a monogram), an author description, and
 their store — their listed Mint books with covers, prices, and mint
