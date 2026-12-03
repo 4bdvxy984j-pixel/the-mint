@@ -11,6 +11,17 @@ listings need owner approval; a claim holds the sale in the deck until the
 owner confirms the PayPal payment actually landed — only then does ownership
 transfer on the chain and the creator's 50% of the landed amount accrue.
 
+CATALOG COMPLETENESS, CORRECTED (build 2026.12.03.30, 2026-12-03):
+one field from build .29 set right the same night. Where the
+Toro Warms joined the shelf carrying the inVolume mark — the
+build .19 repair switch that presents a single as living only
+in its volume — but its own Payhip page is verified live at $5,
+so the mark came off: its page now sells the single itself, at
+its own price, through its own route, like every other live
+single on the shelf. Its place inside Kanawa Volume One stands
+untouched in the volume's own contents and gallery. Nothing
+else moved.
+
 CATALOG COMPLETENESS (build 2026.12.03.29, 2026-12-03, Steven's
 order — "Make sure all of my audiobooks are listed under here"):
 a full recount of the flagship shelf against the house's sources
