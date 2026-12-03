@@ -561,3 +561,5 @@ their claimed copies, the minted book and the Community Shelf,
 /creators) because the boot tie forces the owner record's name
 to FLAGSHIP_NAME on every boot; this change removes the one
 stale default so a genesis birth is right before the tie runs.
+
+<!-- vault drill redeploy trigger — 2026-12-03 (no content change) -->
