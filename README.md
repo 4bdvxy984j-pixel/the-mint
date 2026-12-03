@@ -11,6 +11,35 @@ listings need owner approval; a claim holds the sale in the deck until the
 owner confirms the PayPal payment actually landed — only then does ownership
 transfer on the chain and the creator's 50% of the landed amount accrue.
 
+CATALOG COMPLETENESS (build 2026.12.03.29, 2026-12-03, Steven's
+order — "Make sure all of my audiobooks are listed under here"):
+a full recount of the flagship shelf against the house's sources
+of truth (the November production manifest, the horror and erotic
+topics logs, the production folders, and the live Payhip store).
+Two verified-live singles take their shelf places. WHERE THE
+TORO WARMS (qgfWM, Kanawa Book 1) — live on Payhip at $5, its
+Original minted in build .17, standing until now only as a cover
+inside Kanawa Volume One; it joins the catalog as a single with
+its blurb from its production record — the shelving builds .14
+and .17 named as the weekly update's work, completed tonight on
+Steven's order. STAY THE NIGHT (iQGSy) — the Crimson Cabaret's
+premiere episode, live on Payhip at $5 since 2026-12-01 and
+never shelved here; minted tonight as a 1-of-1 Original from
+its real master (SHA-256 74228720…, 65,209,920 bytes, 45:17)
+with its numbered edition of 100 and its real cover, opening a
+seventh catalog section for the new show. The catalog stands
+at 86 (Horror 25, Erotic 26, Starlight 6, Velvet 5, Cabaret 1,
+Volumes 20, Bundles 3); the registry at 105 Originals and 106
+editions. Ten further candidates stand UNRESOLVED in the
+completeness record (~/workspace/the-mint/catalog-completeness-
+2026-12-03.md): the text fetcher serves only pre-deletion
+crawls for their Payhip pages, so no live verdict could be
+taken from here — each carries its drafted shelf entry and the
+exact live-page check that settles it. Nothing else moved: no
+price on any standing listing changed, the $9.99 membership
+and the 50% creator split stand, the upload door and the Maker
+are untouched.
+
 CREATOR PAYPAL PAYOUTS (build 2026.12.03.28, 2026-12-03, Steven's
 order): every creator record carries the creator's own PayPal
 address, set on their profile under the plain words "Your PayPal
