@@ -15,8 +15,8 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 
-const BUILD = '2026.12.02.26';
-const RELEASE = 'THE MINT \u2014 QR codes, the affiliate program, and out of test mode (2026-12-02, build .25). THE JOIN CONFIRMATION (build .26, Steven’s addition to Leg A, 2026-12-02): every join now ENDS at a member-facing confirmation page (/joined) telling the new member four things in one place: (1) they are now a member of The Mint; (2) their standing, worded honestly about payment — while the house PayPal slot stands empty, paid checkout is not open, nothing has been charged, and the confirmation says so instead of claiming a paid membership; (3) where their profiles live — their Mint profile (My Library) and their master profile, My Gatekeeper — My Account, both linked; (4) their personal referral link and QR code with the one-line affiliate truth (one level only, house-funded, no income promised). A referral join lands on the same confirmation with the referrer named on it, and a welcome banner stands on every page until the member has seen their confirmation, so a hub-born join riding the Gatekeeper landing is greeted by it on arrival. Earlier (build .25): every book and every member shelf carries a downloadable QR code bearing the owner\u2019s referral tag; the affiliate program pays one level only, from the house share only \u2014 10% of the house share of a sale your referral drives, and membership credit of 10% of the price when a member you brought goes paid \u2014 both rates deck-settable in one config slot each; membership stands at $9.99 a month with test mode OFF, and because the house PayPal address slot stands empty, paid checkout degrades honestly (it says plainly that paid checkout is not open yet and charges no one); a signed-in hub member\u2019s Gatekeeper standing is recognised and shown on their Mint profile \u2014 recognition is not enrollment: the member still chooses to join this house. Earlier: the membership pass (2026-12-01): the one Gatekeeper membership now reaches this house \u2014 sign-in and join relay server-to-server to the hub, the device cookie lands members here already signed in, the monthly allotment reads its multiplier live from the hub terms, the standing door answers the hub, and a recorded volume sale mints the buyer a copy of the volume plus a copy of every book inside it. Inert until GK_MEMBERSHIP_SECRET stands in this service\u2019s environment; the house\u2019s own doors work exactly as before until then. The Mint\u2019s payments stay its own, untouched by this pass.';
+const BUILD = '2026.12.03.27';
+const RELEASE = 'THE MINT \u2014 BRING YOUR OWN WORK (build .27, Steven\u2019s order 2026-12-03): a second creator door beside the Maker. A signed-in creator uploads a work they finished elsewhere \u2014 an audiobook MP3, an EPUB ebook, or a PDF ebook, up to 700 MB, streamed to the house in chunks with a progress bar \u2014 and it skips the production queue entirely: no commission, no credits, no wait. The house fingerprints the delivered file with SHA-256 (an MP3 first receives the same house title-card stamp every made book carries; an ebook is minted byte for byte as delivered), mints it 1 of 1 with its numbered edition of 100, and stands it in the creator\u2019s library. At the creator\u2019s own price it enters the Community Shelf listing flow exactly like a made book \u2014 house approval, then the Payhip pack \u2014 on the standing terms: the creator keeps the house split of every landed sale. A failed or abandoned upload leaves nothing behind: no book, no listing, no file. Earlier: QR codes, the affiliate program, and out of test mode (2026-12-02, build .25). THE JOIN CONFIRMATION (build .26, Steven\u2019s addition to Leg A, 2026-12-02): every join now ENDS at a member-facing confirmation page (/joined) telling the new member four things in one place: (1) they are now a member of The Mint; (2) their standing, worded honestly about payment — while the house PayPal slot stands empty, paid checkout is not open, nothing has been charged, and the confirmation says so instead of claiming a paid membership; (3) where their profiles live — their Mint profile (My Library) and their master profile, My Gatekeeper — My Account, both linked; (4) their personal referral link and QR code with the one-line affiliate truth (one level only, house-funded, no income promised). A referral join lands on the same confirmation with the referrer named on it, and a welcome banner stands on every page until the member has seen their confirmation, so a hub-born join riding the Gatekeeper landing is greeted by it on arrival. Earlier (build .25): every book and every member shelf carries a downloadable QR code bearing the owner\u2019s referral tag; the affiliate program pays one level only, from the house share only \u2014 10% of the house share of a sale your referral drives, and membership credit of 10% of the price when a member you brought goes paid \u2014 both rates deck-settable in one config slot each; membership stands at $9.99 a month with test mode OFF, and because the house PayPal address slot stands empty, paid checkout degrades honestly (it says plainly that paid checkout is not open yet and charges no one); a signed-in hub member\u2019s Gatekeeper standing is recognised and shown on their Mint profile \u2014 recognition is not enrollment: the member still chooses to join this house. Earlier: the membership pass (2026-12-01): the one Gatekeeper membership now reaches this house \u2014 sign-in and join relay server-to-server to the hub, the device cookie lands members here already signed in, the monthly allotment reads its multiplier live from the hub terms, the standing door answers the hub, and a recorded volume sale mints the buyer a copy of the volume plus a copy of every book inside it. Inert until GK_MEMBERSHIP_SECRET stands in this service\u2019s environment; the house\u2019s own doors work exactly as before until then. The Mint\u2019s payments stay its own, untouched by this pass.';
 const PORT = process.env.PORT || 3216;
 const ROOT = __dirname;
 const RUNTIME = process.env.MINT_RUNTIME_DIR || path.join(ROOT, 'data', 'runtime');
@@ -33,6 +33,19 @@ const vault = require('./vault');
 const QR = require('./qr');
 vault.init({ stateFile: STATE_FILE, runtimeDir: RUNTIME, filesDir: FILES_DIR, getState: () => state });
 const PACKS_DIR = path.join(RUNTIME, 'packs');
+/* ---------------- BRING YOUR OWN WORK (build .27, Steven's order
+   2026-12-03) ----------------
+   The second creator door: a signed-in creator uploads a work they
+   finished elsewhere (audiobook MP3 / EPUB / PDF) and it is minted
+   exactly like a made book — without the production queue. Uploads
+   stream in chunks to a scratch dir; NOTHING enters the house state
+   until the whole file stands delivered, verified, and hashed. A
+   failed or abandoned upload leaves no book, no listing, no file. */
+const UPLOADS_DIR = path.join(RUNTIME, 'uploads');
+const UPLOAD_CAP_BYTES = 700 * 1024 * 1024;      // stated plainly on the upload page
+const UPLOAD_CHUNK_MAX = 16 * 1024 * 1024;       // one chunk per request
+const UPLOAD_FORMATS = { mp3: '.mp3', epub: '.epub', pdf: '.pdf' };
+const uploadsInFlight = new Map();               // uploadId -> session (memory only; a restart abandons cleanly)
 const DAY = 86400000;
 const PUBLIC_BASE = (process.env.MINT_PUBLIC_URL || '').replace(/\/$/, '');
 const OWNER_EMAIL = process.env.MINT_OWNER_EMAIL || 'stevenh18818@gmail.com';
@@ -1559,8 +1572,8 @@ footer{margin-top:44px;border-top:1px solid var(--line);background:linear-gradie
 `;
 function layout(title, member, body) {
   const nav = member
-    ? `<a href="/store">The Store</a><a class="makerlink" href="/make">The Maker</a><a href="/creators">Creators</a><a href="/profile">My Library</a><a href="/verify">Verify a Mint</a><a href="${GK_HUB_URL}/__gk/me">My Membership</a>${member.role === 'owner' ? '<a href="/master">Command Deck</a>' : ''}<a href="#" onclick="fetch('/api/signout',{method:'POST'}).then(()=>location.href='/')">Sign out (${esc(member.name)})</a>`
-    : `<a href="/store">The Store</a><a class="makerlink" href="/make">The Maker</a><a href="/creators">Creators</a><a href="/verify">Verify a Mint</a><a href="${GK_HUB_URL}/__gk/home">My Membership</a><a href="/#signin">Sign in</a><a href="/#join">Join</a>`;
+    ? `<a href="/store">The Store</a><a class="makerlink" href="/make">The Maker</a><a href="/upload">Upload Your Work</a><a href="/creators">Creators</a><a href="/profile">My Library</a><a href="/verify">Verify a Mint</a><a href="${GK_HUB_URL}/__gk/me">My Membership</a>${member.role === 'owner' ? '<a href="/master">Command Deck</a>' : ''}<a href="#" onclick="fetch('/api/signout',{method:'POST'}).then(()=>location.href='/')">Sign out (${esc(member.name)})</a>`
+    : `<a href="/store">The Store</a><a class="makerlink" href="/make">The Maker</a><a href="/upload">Upload Your Work</a><a href="/creators">Creators</a><a href="/verify">Verify a Mint</a><a href="${GK_HUB_URL}/__gk/home">My Membership</a><a href="/#signin">Sign in</a><a href="/#join">Join</a>`;
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)} — THE MINT</title><style>${CSS}</style></head><body>
 <header class="top"><div class="wrap"><a class="brand" href="/">THE MINT</a><nav>${nav}</nav></div></header>
@@ -1719,7 +1732,7 @@ function bookPage(member, b) {
 <div><p>${esc(b.description || '')}</p>
 <table>
 <tr><td>Creator</td><td>${esc(creator ? creator.name : '')}</td></tr>
-<tr><td>Running time</td><td>${mmss(b.runtimeSec)} (${Math.round(b.runtimeSec)} seconds, measured from the delivered file)</td></tr>
+${isAudioBook(b) ? `<tr><td>Running time</td><td>${mmss(b.runtimeSec)} (${Math.round(b.runtimeSec)} seconds, measured from the delivered file)</td></tr>` : `<tr><td>Format</td><td>${bookFormatLabel(b)} — minted byte for byte as delivered</td></tr>`}
 <tr><td>Genre</td><td>${esc(b.genre || '')}</td></tr>
 <tr><td>Edition</td><td><span class="badge">1 OF 1 — THE ONLY ONE</span></td></tr>
 <tr><td>Minted</td><td>${when(b.mintedAt)} · receipt #${b.mintReceipt}</td></tr>
@@ -1872,7 +1885,9 @@ function makerPage(member, preGenre) {
   const head = `<div class="deskhead"><p class="hero-kicker">THE COMMISSION DESK</p><h1>The Maker</h1>
 <p>Tell the foundry the book you dream of. It is written from your instructions, voiced to order, and minted <b>one of one</b> in your name — then delivered to your library, yours to keep, and yours to list in the store if you wish.</p></div>`;
   const fenceBox = `<div class="fencebox"><p class="small" style="margin:0"><b>One house rule, stated with love:</b> every character in a commissioned book is a grown-up, there is no sexual violence, and a book that breaks the rule is turned away at the door with no credits taken.</p></div>`;
+  const doorStrip = `<div class="card" style="max-width:860px;margin:0 auto 14px"><p style="margin:0"><b>Upload your own work — already finished? Skip the maker.</b> Bring a book you made elsewhere — an MP3, EPUB, or PDF — and the house mints it the same way, on the same terms. <a href="/upload"><b>Open the upload door →</b></a></p></div>`;
   if (!member) return layout('The Maker', null, `${head}
+${doorStrip}
 <p style="text-align:center">Members make a book in <b>five easy steps</b>. Look the desk over first — every field, every cost, the house rule, all in the open — then join, and it is yours to use.</p>
 <div class="makersteps" style="margin:18px auto 4px">
 <div><b>1 · Pick a kind</b><span>Horror, romance, adventure — whatever you love.</span></div>
@@ -1895,6 +1910,7 @@ function makerPage(member, preGenre) {
   const starterChips = MAKER_STARTERS.map(s => `<button type="button" class="starter" data-starter="${esc(s)}">${esc(s)}</button>`).join('');
   const moodChips = ['Cozy & warm', 'Dark & spooky', 'Funny', 'Tender & heartfelt', 'Wild & adventurous'].map(s => `<button type="button" class="starter" data-mood="${s}">${s}</button>`).join('');
   return layout('The Maker', member, `${head}
+${doorStrip}
 <p>Your balance: <b>${member.credits} credits</b>. Five easy steps, and the foundry begins. Your book's status will always be the true one: <i>Queued → In production → Delivered</i>.</p>
 <div id="makerUI">
 <p class="small" style="text-align:right;margin:4px 0"><a href="#" id="toFull">Prefer the full form?</a></p>
@@ -2003,6 +2019,96 @@ document.getElementById('madeMsg').textContent=j.message||'';
 var mp=document.getElementById('madePanel');mp.style.display='block';mp.scrollIntoView({behavior:'smooth',block:'start'});return false}
 </script>`);
 }
+/* ---------------- BRING YOUR OWN WORK — the upload door page
+   (build .27) ----------------
+   Plain copy, honest mechanics: the file travels in pieces with a
+   progress bar; if a piece breaks, the member retries it — the
+   server appends in order and reports how much stands; nothing is
+   minted until the whole file stands delivered. */
+function uploadPage(member) {
+  const cfg = state.config;
+  const head = `<div class="deskhead"><p class="hero-kicker">BRING YOUR OWN WORK</p><h1>Upload your own work</h1>
+<p>Already finished? Skip the maker. Upload a work you made elsewhere — an audiobook MP3, an EPUB ebook, or a PDF ebook — and the house mints it exactly like a book made here: fingerprinted with SHA-256, struck <b>one of one</b> in your name, with its numbered edition of 100, standing in your library. No commission, no credits, no production queue. List it on the Community Shelf at your own price, and on a sale you keep ${cfg.splitPercent}% of what actually lands — the same terms as every book in this house.</p></div>`;
+  if (!member) return layout('Upload your own work', null, `${head}
+<div class="card"><p>The upload door stands open to members — the same membership the Maker asks, nothing more. <a href="/#join"><b>Join</b></a> or <a href="/#signin"><b>sign in</b></a>, and this page becomes the door.</p>
+<p class="small">What the door takes: one finished file — MP3 audiobook, EPUB, or PDF — up to 700 MB, plus its cover, its title, its story, and your price if you want it listed. The file travels in pieces with a progress bar, and nothing is minted until the whole file stands delivered.</p></div>`);
+  const genreOptions = MAKER_GENRES.map(([v]) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+  return layout('Upload your own work', member, `${head}
+<div class="card deskform" style="max-width:860px;margin:0 auto">
+<form id="upForm" onsubmit="return startUpload(this)">
+<label>The finished file — MP3 audiobook, EPUB, or PDF (up to 700 MB)</label>
+<input type="file" id="upFile" accept=".mp3,.epub,.pdf,audio/mpeg,application/epub+zip,application/pdf" required>
+<label>Title</label><input name="title" maxlength="160" required placeholder="The name on the cover">
+<label>Kind of story</label><select name="genre">${genreOptions}</select>
+<label>Description — what a reader should know</label><textarea name="description" rows="5" maxlength="4000"></textarea>
+<label>Cover picture (optional — JPG or PNG, under 2 MB)</label><input type="file" id="upCover" accept="image/*">
+<label>Your price (USD) — given a price, your Community Shelf listing is submitted at it for the house's approval, the same gate every made book passes. Leave blank to list later from your library.</label>
+<input name="price" type="number" min="1" step="0.01" style="max-width:160px">
+<div class="fencebox"><p class="small" style="margin:0"><b>One house rule, stated with love:</b> every character in a work is a grown-up, there is no sexual violence, and a work that breaks the rule is turned away at the door.</p></div>
+<p class="submitrow"><button class="bigcta" id="upBtn">Upload &amp; mint my work</button></p>
+<div id="upProgWrap" style="display:none"><div style="background:#100d0a;border:1px solid var(--line);border-radius:6px;height:22px;overflow:hidden"><div id="upBar" style="background:var(--copper);height:100%;width:0%"></div></div>
+<p class="small" id="upProgText"></p></div>
+<p class="small" id="upMsg"></p>
+</form></div>
+<div class="card" id="upDone" style="display:none;max-width:860px;margin:14px auto"><p class="hero-kicker">MINTED — ONE OF ONE</p>
+<h2 style="color:var(--copper2);margin:.1em 0" id="upDoneTitle"></h2>
+<p class="small" id="upDoneBody"></p>
+<p><a class="btn bigcta" id="upDoneLink" href="/profile">See it in my library</a></p></div>
+<script>
+var UP_CHUNK = 8 * 1024 * 1024;
+function upErr(msg){var m=document.getElementById('upMsg');m.innerHTML='';var s=document.createElement('span');s.className='err';s.textContent=msg;m.appendChild(s);}
+async function startUpload(f){
+  var fileEl = document.getElementById('upFile');
+  var file = fileEl.files && fileEl.files[0];
+  if(!file){upErr('Choose the finished file first.');return false}
+  var name = file.name.toLowerCase();
+  var format = name.endsWith('.mp3') ? 'mp3' : name.endsWith('.epub') ? 'epub' : name.endsWith('.pdf') ? 'pdf' : '';
+  if(!format){upErr('That file is not an MP3, EPUB, or PDF — those are the three the door takes.');return false}
+  if(file.size > 700*1024*1024){upErr('That file is over the 700 MB the door takes.');return false}
+  var coverB64 = '';
+  var covEl = document.getElementById('upCover');
+  var cov = covEl.files && covEl.files[0];
+  if(cov){ if(cov.size > 2000000){upErr('That cover picture is too large — keep it under 2 MB.');return false}
+    coverB64 = await new Promise((res,rej)=>{var r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(cov)}); }
+  var priceCents = f.price.value ? Math.round(parseFloat(f.price.value)*100) : 0;
+  var btn = document.getElementById('upBtn'); btn.disabled = true;
+  document.getElementById('upMsg').innerHTML = '';
+  var wrap = document.getElementById('upProgWrap'); wrap.style.display = 'block';
+  var bar = document.getElementById('upBar'), ptxt = document.getElementById('upProgText');
+  function prog(sent){ var pct = file.size ? Math.floor(sent/file.size*100) : 100; bar.style.width = pct+'%'; ptxt.textContent = 'Uploading — ' + (sent/1048576).toFixed(1) + ' of ' + (file.size/1048576).toFixed(1) + ' MB (' + pct + '%)'; }
+  try {
+    var r = await fetch('/api/upload/begin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:f.title.value,description:f.description.value,genre:f.genre.value,format:format,totalBytes:file.size,priceCents:priceCents,coverBase64:coverB64})});
+    var j = await r.json().catch(()=>({}));
+    if(!j.ok) throw new Error(j.error || 'The upload could not begin.');
+    var upId = j.uploadId, sent = 0;
+    prog(0);
+    while(sent < file.size){
+      var slice = file.slice(sent, Math.min(sent + UP_CHUNK, file.size));
+      var cr = await fetch('/api/upload/chunk?u=' + encodeURIComponent(upId), {method:'POST', headers:{'Content-Type':'application/octet-stream'}, body: slice});
+      var cj = await cr.json().catch(()=>({}));
+      if(!cj.ok) throw new Error(cj.error || 'A piece of the file broke in transit.');
+      sent = cj.received; prog(sent);
+    }
+    ptxt.textContent = 'The whole file stands delivered — the house is minting it…';
+    var fr = await fetch('/api/upload/finish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uploadId:upId})});
+    var fj = await fr.json().catch(()=>({}));
+    if(!fj.ok) throw new Error(fj.error || 'The minting could not be finished.');
+    document.getElementById('upForm').style.display = 'none';
+    wrap.style.display = 'none';
+    var d = document.getElementById('upDone'); d.style.display = 'block';
+    document.getElementById('upDoneTitle').textContent = f.title.value;
+    document.getElementById('upDoneBody').textContent = 'Minted 1 of 1 in your name. Fingerprint (SHA-256): ' + fj.fingerprint + (fj.listed ? ' Your Community Shelf listing stands submitted at your price, waiting for the house\u2019s approval — the same gate every made book passes.' : ' It stands in your library; list it on the Community Shelf from there whenever you are ready.');
+    var link = document.getElementById('upDoneLink'); link.href = '/book/' + fj.bookId; link.textContent = 'See its book page';
+    d.scrollIntoView({behavior:'smooth',block:'start'});
+  } catch(e) {
+    btn.disabled = false;
+    upErr(e.message || 'The upload failed.');
+    ptxt.textContent = 'The upload stopped. Nothing was minted — a partial upload leaves nothing behind in this house.';
+  }
+  return false;
+}
+</script>`);
+}
 function profilePage(member) {
   const owned = state.books.filter(b => b.ownerId === member.id);
   const mintedByMe = state.books.filter(b => b.creatorId === member.id);
@@ -2012,8 +2118,8 @@ function profilePage(member) {
   const creditTrail = state.receipts.filter(r => r.data && r.data.member === member.id && (r.kind === 'credits-granted' || r.kind === 'credits-spent' || r.kind === 'credits-refunded')).slice().reverse();
   const earnedTotal = myEarnings.reduce((a, e) => a + e.cents, 0);
   const player = b => `<div class="card"><h3 style="margin-top:0"><a href="/book/${b.id}">${esc(b.title)}</a> <span class="badge">1 OF 1</span></h3>
-<audio controls preload="none" src="/stream/${b.id}"></audio>
-<p class="small">${mmss(b.runtimeSec)} · minted ${when(b.mintedAt)} · fingerprint <span class="mono">${esc(b.fingerprint.slice(0, 20))}…</span> · <a href="/download/${b.id}">download</a> · <a href="/verify?fp=${esc(b.fingerprint)}">verify</a> · <a href="/card/${b.id}">Mint Card</a></p>
+${isAudioBook(b) ? `<audio controls preload="none" src="/stream/${b.id}"></audio>` : ''}
+<p class="small">${isAudioBook(b) ? mmss(b.runtimeSec) : bookFormatLabel(b)} · minted ${when(b.mintedAt)} · fingerprint <span class="mono">${esc(b.fingerprint.slice(0, 20))}…</span> · <a href="/download/${b.id}">download</a> · <a href="/verify?fp=${esc(b.fingerprint)}">verify</a> · <a href="/card/${b.id}">Mint Card</a></p>
 ${b.ownerId === member.id ? `<form onsubmit="return listBook(this,'${b.id}')"><label>List it on the Community Shelf — your price (USD)</label><input name="price" type="number" min="1" step="0.01" required style="max-width:160px"> <button class="ghost">Offer it for sale</button> <span class="small" id="lb-${b.id}"></span></form>` : ''}</div>`;
   return layout('My Library', member, `<h1>${esc(member.name)} — My Library</h1>
 <p><span class="badge">${member.membership.status === 'test' ? 'MEMBERSHIP · TEST MODE' : 'MEMBERSHIP · ' + esc(member.membership.status.toUpperCase())}</span>
@@ -2029,8 +2135,9 @@ ${(() => { const tag = ensureRefTag(member); const shelf = mintBaseUrl() + '/cre
 ${led.length ? `<table><tr><th>When</th><th>What</th><th>Amount</th></tr>${led.map(e => `<tr><td>${when(e.at)}</td><td>${e.kind === 'membership' ? 'Membership credit — a member you brought went paid' : 'Sale share — a member you brought bought a book'}</td><td>${money(e.cents)}</td></tr>`).join('')}</table>` : '<p class="small">No affiliate earnings yet. When a sale or a paid membership traces back to your link, its entry is struck here.</p>'}
 </div>`; })()}
 ${member.password ? '' : '<div class="card"><h2>Set your password</h2><p class="small">No password stands on this record yet. Your Gatekeeper sign-in is your normal way in; a password here adds email + password as a second door for this house.</p><form onsubmit="return setPw(this)"><label>New password</label><input name="password" type="password" minlength="8" required><p><button>Set password</button></p><p class="small" id="pwMsg"></p></form></div>'}
+<div class="card"><h2 style="margin-top:0">Bring your own work</h2><p class="small">Already finished a book somewhere else? You don't have to use our maker — upload the finished work (MP3, EPUB, or PDF) and the house mints it 1 of 1, exactly like a book made here.</p><p><a class="btn ghost" href="/upload">Upload your own work</a></p></div>
 <h2>Your books — the only copies there are</h2>
-${owned.length ? owned.map(player).join('') : '<div class="card"><p>No books in your library yet. <a href="/make">Commission your first</a> — or claim one from <a href="/store">the Community Shelf</a>.</p></div>'}
+${owned.length ? owned.map(player).join('') : '<div class="card"><p>No books in your library yet. <a href="/make">Commission your first</a> — <a href="/upload">upload a finished book of your own</a> — or claim one from <a href="/store">the Community Shelf</a>.</p></div>'}
 ${(() => { const mine = []; for (const ed of (state.editions || [])) for (const cp of (ed.copies || [])) if (cp.ownerId === member.id) mine.push({ ed, cp }); if (!mine.length) return ''; return `<h2>Your numbered copies — stamped, and yours alone</h2>${mine.map(({ ed, cp }) => `<div class="card"><h3 style="margin-top:0"><a href="${ed.kind === 'catalog' ? '/catalog/' + ed.code : '/book/' + ed.bookId}">${esc(editionTitle(ed))}</a> <span class="badge">COPY NO. ${cp.n} OF ${ed.size}</span></h3>
 <audio controls preload="none" src="/stream-copy/${cp.id}"></audio>
 <p class="small">Stamped copy No. ${cp.n} of ${ed.size} · issued ${when(cp.at)} · its file fingerprint <span class="mono">${esc(cp.hash.slice(0, 20))}…</span> · <a href="/download-copy/${cp.id}">download</a> · <a href="/verify?fp=${esc(cp.hash)}">verify</a> · <a href="/card/${cp.id}">Mint Card</a> · <a href="/edition/${esc(ed.key)}">the edition registry</a></p></div>`).join('')}`; })()}
@@ -2403,18 +2510,43 @@ async function saveSettings(f){const body={testMode:f.testMode.value==='true',me
    standing line that the book is an INDIVIDUAL product only, never part
    of any Payhip subscription/membership/pass. A Payhip sale is recorded
    in the deck (held-sale/confirm) so the creator's 50% is struck. */
+/* Book-file format helpers (build .27): made books are always MP3;
+   uploaded works may be EPUB or PDF ebooks. Everything format-aware
+   in the house reads through these, so an ebook is never dressed as
+   an audiobook. */
+function bookExt(b) { return (path.extname((b && b.file) || '') || '.mp3').toLowerCase(); }
+function isAudioBook(b) { return bookExt(b) === '.mp3'; }
+function bookContentType(b) { const e = bookExt(b); return e === '.mp3' ? 'audio/mpeg' : e === '.epub' ? 'application/epub+zip' : e === '.pdf' ? 'application/pdf' : 'application/octet-stream'; }
+function bookFormatLabel(b) { const e = bookExt(b); return e === '.mp3' ? 'Audiobook (MP3)' : e === '.epub' ? 'Ebook (EPUB)' : e === '.pdf' ? 'Ebook (PDF)' : 'Digital work'; }
+/* Streamed file hashing + copying (build .27): a 700 MB upload is
+   never held whole in memory — its fingerprint is measured by
+   walking the file, the same SHA-256 the registry carries. */
+function hashFileStream(file) {
+  return new Promise((resolve, reject) => {
+    const h = crypto.createHash('sha256');
+    const rs = fs.createReadStream(file);
+    rs.on('data', c => h.update(c));
+    rs.on('end', () => resolve(h.digest('hex')));
+    rs.on('error', reject);
+  });
+}
+function pipeToFile(rs, ws) { return new Promise((resolve, reject) => { rs.on('error', reject); ws.on('error', reject); ws.on('finish', resolve); rs.pipe(ws); }); }
 function buildMemberPack(b) {
   const dir = path.join(PACKS_DIR, b.id);
   fs.mkdirSync(dir, { recursive: true });
-  const mp3Name = safeFileName(b.title) + '.mp3';
+  const ext = bookExt(b);
+  const mp3Name = safeFileName(b.title) + ext;
   fs.copyFileSync(path.join(FILES_DIR, b.file), path.join(dir, mp3Name));
   const files = [mp3Name];
   if (b.coverFile && fs.existsSync(path.join(FILES_DIR, b.coverFile))) { const cn = 'cover' + path.extname(b.coverFile); fs.copyFileSync(path.join(FILES_DIR, b.coverFile), path.join(dir, cn)); files.push(cn); }
   const creator = memberById(b.creatorId);
-  const desc = (b.description || '') + '\n\nRunning time: ' + mmss(b.runtimeSec) + '\nWritten by ' + (creator ? creator.name : 'a member of THE MINT') + ' — minted one of one at THE MINT, the audiobook foundry by Hallsenterprise. Mint fingerprint (SHA-256): ' + b.fingerprint + '\n\nSold as an individual product only — never part of any subscription, membership, or pass.' + originalBlockText(b.fingerprint);
+  const formatLine = isAudioBook(b) ? 'Running time: ' + mmss(b.runtimeSec) : 'Format: ' + bookFormatLabel(b) + '.';
+  const desc = (b.description || '') + '\n\n' + formatLine + '\nWritten by ' + (creator ? creator.name : 'a member of THE MINT') + ' — minted one of one at THE MINT, the audiobook foundry by Hallsenterprise. Mint fingerprint (SHA-256): ' + b.fingerprint + '\n\nSold as an individual product only — never part of any subscription, membership, or pass.' + originalBlockText(b.fingerprint);
   fs.writeFileSync(path.join(dir, 'description.txt'), desc);
   files.push('description.txt');
-  fs.writeFileSync(path.join(dir, 'pack.json'), JSON.stringify({ title: b.title, creator: creator ? creator.name : '', runtimeSec: b.runtimeSec, runtime: mmss(b.runtimeSec), fingerprint: b.fingerprint, mp3: mp3Name, splitPercent: state.config.splitPercent, note: 'INDIVIDUAL PRODUCT LISTING ONLY — never add this book to any Payhip subscription, membership, or pass (subscriptions carry Steven\'s own catalog only). Upload the MP3 + cover to Payhip as a single product, paste description.txt, set the price. Payhip has no product API, so listing is a manual browser step. When this book sells on Payhip, record the sale in the Command Deck held-sale/confirm flow so the creator\'s ' + state.config.splitPercent + '% of what landed is struck on the chain.' }, null, 2));
+  const packJson = { title: b.title, creator: creator ? creator.name : '', runtimeSec: b.runtimeSec, runtime: mmss(b.runtimeSec), fingerprint: b.fingerprint, splitPercent: state.config.splitPercent, note: 'INDIVIDUAL PRODUCT LISTING ONLY — never add this book to any Payhip subscription, membership, or pass (subscriptions carry Steven\'s own catalog only). Upload the ' + (isAudioBook(b) ? 'MP3' : 'ebook file') + ' + cover to Payhip as a single product, paste description.txt, set the price. Payhip has no product API, so listing is a manual browser step. When this book sells on Payhip, record the sale in the Command Deck held-sale/confirm flow so the creator\'s ' + state.config.splitPercent + '% of what landed is struck on the chain.' };
+  if (isAudioBook(b)) packJson.mp3 = mp3Name; else packJson.file = mp3Name;
+  fs.writeFileSync(path.join(dir, 'pack.json'), JSON.stringify(packJson, null, 2));
   files.push('pack.json');
   receipt('payhip-pack-made', { book: b.id, files });
   return files;
@@ -2846,6 +2978,7 @@ const server = http.createServer(async (req, res) => {
     }
     /* ----- member pages ----- */
     if (p === '/make' && req.method === 'GET') return send(res, 200, 'text/html', makerPage(sessionMember(req), u.searchParams.get('genre') || ''));
+    if (p === '/upload' && req.method === 'GET') return send(res, 200, 'text/html', uploadPage(sessionMember(req)));
     if (p === '/profile' && req.method === 'GET') {
       const m = sessionMember(req);
       if (!m) return send(res, 302, 'text/html', '<script>location.href="/#signin"</script>');
@@ -2862,6 +2995,7 @@ const server = http.createServer(async (req, res) => {
       const m = sessionMember(req);
       const b = state.books.find(x => x.id === p.slice('/stream/'.length));
       if (!b) return sendJson(res, 404, { ok: false });
+      if (!isAudioBook(b)) return sendJson(res, 400, { ok: false, error: 'An ebook does not stream — its keeper downloads it whole.' });
       if (!m || b.ownerId !== m.id) return sendJson(res, 403, { ok: false, error: 'Only this book\'s keeper can stream it.' });
       const file = path.join(FILES_DIR, b.file);
       if (!fs.existsSync(file)) return sendJson(res, 404, { ok: false, error: 'The book file is missing from the house.' });
@@ -2915,7 +3049,7 @@ const server = http.createServer(async (req, res) => {
       if (!tokenOk && (!m || b.ownerId !== m.id)) return send(res, 403, 'text/html', layout('Held', m, '<h1>This download is not yours</h1><p>Downloads belong to the book\'s keeper, or to whoever holds the delivery link from the house\'s email.</p>'));
       const file = path.join(FILES_DIR, b.file);
       if (!fs.existsSync(file)) return send(res, 404, 'text/html', 'The book file is missing from the house.');
-      res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Content-Disposition': 'attachment; filename="' + headerFileName(safeFileName(b.title)) + '.mp3"', 'Content-Length': fs.statSync(file).size });
+      res.writeHead(200, { 'Content-Type': bookContentType(b), 'Content-Disposition': 'attachment; filename="' + headerFileName(safeFileName(b.title)) + bookExt(b) + '"', 'Content-Length': fs.statSync(file).size });
       return fs.createReadStream(file).pipe(res);
     }
     /* ----- auth ----- */
@@ -3075,6 +3209,129 @@ const server = http.createServer(async (req, res) => {
       receipt('profile-updated', { member: m.id, slug: m.slug });
       saveNow();
       return sendJson(res, 200, { ok: true, url: '/creator/' + m.slug });
+    }
+    /* ----- BRING YOUR OWN WORK: chunked upload -> mint (build .27) -----
+       begin -> chunk* -> finish. State is touched ONLY at the end of
+       finish, after the file stands whole, verified, and hashed; any
+       failure before that point removes the scratch file and leaves
+       the house exactly as it was. */
+    if (p === '/api/upload/begin' && req.method === 'POST') {
+      const m = sessionMember(req); if (!m) return sendJson(res, 401, { ok: false, error: 'Sign in first.' });
+      const bd = await readJson(req, 4 * 1024 * 1024);
+      const title = String(bd.title || '').trim().slice(0, 160);
+      const description = String(bd.description || '').trim().slice(0, 4000);
+      const genre = String(bd.genre || 'Other').trim().slice(0, 40) || 'Other';
+      const format = String(bd.format || '').toLowerCase();
+      const totalBytes = Math.floor(Number(bd.totalBytes) || 0);
+      const priceCents = Math.round(Number(bd.priceCents) || 0);
+      if (!title) return sendJson(res, 400, { ok: false, error: 'Your work needs its title.' });
+      if (!UPLOAD_FORMATS[format]) return sendJson(res, 400, { ok: false, error: 'The upload door takes an audiobook MP3, an EPUB ebook, or a PDF ebook.' });
+      if (!(totalBytes > 0)) return sendJson(res, 400, { ok: false, error: 'The file size did not arrive — try again.' });
+      if (totalBytes > UPLOAD_CAP_BYTES) return sendJson(res, 400, { ok: false, error: 'That file runs ' + (totalBytes / 1048576).toFixed(1) + ' MB — the door takes up to 700 MB.' });
+      if (priceCents !== 0 && priceCents < 100) return sendJson(res, 400, { ok: false, error: 'Shelf prices run at least $1.00 — or leave the price blank and list it later from your library.' });
+      const fenceHit = fenceScreen(title + ' ' + description);
+      if (fenceHit) return sendJson(res, 400, { ok: false, error: 'This work breaks the law of the house (' + fenceHit + ') and cannot be taken in. Nothing was uploaded and nothing was recorded.' });
+      const now = Date.now();
+      for (const [id, up] of uploadsInFlight) if (now - up.at > 12 * 3600 * 1000) { try { fs.unlinkSync(up.tmpPath); } catch (e) {} uploadsInFlight.delete(id); }
+      if ([...uploadsInFlight.values()].filter(x => x.memberId === m.id).length >= 3) return sendJson(res, 400, { ok: false, error: 'Three uploads are already in flight for you — finish or abandon one first.' });
+      fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+      const uploadId = newId('up');
+      const tmpPath = path.join(UPLOADS_DIR, uploadId + '.part');
+      fs.writeFileSync(tmpPath, '');
+      uploadsInFlight.set(uploadId, { id: uploadId, memberId: m.id, at: now, title, description, genre, format, totalBytes, priceCents, coverB64: bd.coverBase64 ? String(bd.coverBase64).slice(0, 2800000) : '', received: 0, tmpPath });
+      return sendJson(res, 200, { ok: true, uploadId, capBytes: UPLOAD_CAP_BYTES, chunkMax: UPLOAD_CHUNK_MAX });
+    }
+    if (p === '/api/upload/status' && req.method === 'GET') {
+      const m = sessionMember(req); if (!m) return sendJson(res, 401, { ok: false, error: 'Sign in first.' });
+      const up = uploadsInFlight.get(String(u.searchParams.get('u') || ''));
+      if (!up || up.memberId !== m.id) return sendJson(res, 404, { ok: false, error: 'That upload is not standing — begin again.' });
+      return sendJson(res, 200, { ok: true, received: up.received, totalBytes: up.totalBytes });
+    }
+    if (p === '/api/upload/chunk' && req.method === 'POST') {
+      const m = sessionMember(req); if (!m) return sendJson(res, 401, { ok: false, error: 'Sign in first.' });
+      const up = uploadsInFlight.get(String(u.searchParams.get('u') || ''));
+      if (!up || up.memberId !== m.id) return sendJson(res, 404, { ok: false, error: 'That upload is not standing — begin again.' });
+      let buf;
+      try { buf = await readBody(req, UPLOAD_CHUNK_MAX); } catch (e) { return sendJson(res, 400, { ok: false, error: 'That piece was too large or broke in transit — send it again.' }); }
+      if (up.received + buf.length > up.totalBytes) return sendJson(res, 400, { ok: false, error: 'More bytes arrived than the file holds — begin the upload again.' });
+      fs.appendFileSync(up.tmpPath, buf);
+      up.received += buf.length;
+      return sendJson(res, 200, { ok: true, received: up.received, totalBytes: up.totalBytes });
+    }
+    if (p === '/api/upload/abort' && req.method === 'POST') {
+      const m = sessionMember(req); if (!m) return sendJson(res, 401, { ok: false, error: 'Sign in first.' });
+      const bd = await readJson(req);
+      const up = uploadsInFlight.get(String(bd.uploadId || ''));
+      if (up && up.memberId === m.id) { try { fs.unlinkSync(up.tmpPath); } catch (e) {} uploadsInFlight.delete(up.id); }
+      return sendJson(res, 200, { ok: true });
+    }
+    if (p === '/api/upload/finish' && req.method === 'POST') {
+      const m = sessionMember(req); if (!m) return sendJson(res, 401, { ok: false, error: 'Sign in first.' });
+      const bd = await readJson(req);
+      const up = uploadsInFlight.get(String(bd.uploadId || ''));
+      if (!up || up.memberId !== m.id) return sendJson(res, 404, { ok: false, error: 'That upload is not standing — begin again.' });
+      const fail = (msg) => { try { fs.unlinkSync(up.tmpPath); } catch (e) {} uploadsInFlight.delete(up.id); return sendJson(res, 400, { ok: false, error: msg }); };
+      const st = fs.existsSync(up.tmpPath) ? fs.statSync(up.tmpPath) : null;
+      if (!st || st.size !== up.totalBytes || up.received !== up.totalBytes) return fail('The file did not arrive whole (' + up.received + ' of ' + up.totalBytes + ' bytes). Nothing was minted — begin again.');
+      const head = Buffer.alloc(16);
+      const fd = fs.openSync(up.tmpPath, 'r'); fs.readSync(fd, head, 0, 16, 0); fs.closeSync(fd);
+      const looksMp3 = head.toString('ascii', 0, 3) === 'ID3' || (head[0] === 0xff && (head[1] & 0xe0) === 0xe0);
+      const looksEpub = head[0] === 0x50 && head[1] === 0x4b && head[2] === 0x03 && head[3] === 0x04;
+      const looksPdf = head.toString('ascii', 0, 4) === '%PDF';
+      if ((up.format === 'mp3' && !looksMp3) || (up.format === 'epub' && !looksEpub) || (up.format === 'pdf' && !looksPdf)) return fail('That file is not the ' + up.format.toUpperCase() + ' it claims to be — its first bytes say otherwise. Nothing was minted.');
+      const bookId = newId('bk');
+      const ext = UPLOAD_FORMATS[up.format];
+      const finalPath = path.join(FILES_DIR, bookId + ext);
+      try {
+        fs.mkdirSync(FILES_DIR, { recursive: true });
+        if (up.format === 'mp3') {
+          /* the house title-card stamp, exactly as a made book receives it */
+          let skip = 0;
+          if (head.toString('ascii', 0, 3) === 'ID3') skip = 10 + (((head[6] & 0x7f) << 21) | ((head[7] & 0x7f) << 14) | ((head[8] & 0x7f) << 7) | (head[9] & 0x7f));
+          const ws = fs.createWriteStream(finalPath);
+          ws.write(id3Tag(up.title, m.name));
+          await pipeToFile(fs.createReadStream(up.tmpPath, { start: skip }), ws);
+        } else {
+          fs.copyFileSync(up.tmpPath, finalPath);
+        }
+      } catch (e) {
+        try { fs.unlinkSync(finalPath); } catch (e2) {}
+        return fail('The house could not take the file in — nothing was minted. (' + ((e && e.message) || e) + ')');
+      }
+      const fingerprint = await hashFileStream(finalPath);
+      let runtimeSec = 0, runtimeSource = 'ebook — no running time';
+      if (up.format === 'mp3') {
+        const probed = await probeRuntime(finalPath);
+        if (probed != null) { runtimeSec = probed; runtimeSource = 'ffprobe — measured from the delivered file'; }
+        else runtimeSource = 'the file could not be probed';
+      }
+      let coverFile = null;
+      if (up.coverB64) {
+        const cbuf = Buffer.from(up.coverB64, 'base64');
+        if (cbuf.length > 0) { coverFile = bookId + (cbuf[0] === 0x89 ? '.png' : '.jpg'); fs.writeFileSync(path.join(FILES_DIR, coverFile), cbuf); }
+      }
+      const description = up.description + (up.format === 'mp3'
+        ? '\n\nRunning time: ' + mmss(runtimeSec) + '. Brought to the house already finished by ' + m.name + ' — the house stamped its title card into the file and minted it one of one at THE MINT, the audiobook foundry by Hallsenterprise.'
+        : '\n\nBrought to the house already finished by ' + m.name + ' and minted one of one at THE MINT, the audiobook foundry by Hallsenterprise — byte for byte as delivered.');
+      const book = { id: bookId, title: up.title, creatorId: m.id, description, genre: up.genre, runtimeSec, runtimeSource, file: bookId + ext, coverFile, fingerprint, deliveryToken: crypto.randomBytes(16).toString('hex'), mintedAt: Date.now(), mintReceipt: 0, ownerId: m.id, edition: '1 of 1', format: up.format === 'mp3' ? 'audiobook' : 'ebook', source: 'upload' };
+      state.books.push(book);
+      state.editions.push({ key: bookId, kind: 'member', code: null, bookId, size: EDITION_DEFAULT_SIZE, spoken: false, copies: [] });
+      const mr = receipt('book-minted', { book: bookId, fingerprint, creator: m.id, owner: m.id, title: up.title, source: 'upload', format: book.format });
+      book.mintReceipt = mr.seq;
+      state.counters.booksMinted += 1;
+      let listingId = null;
+      if (up.priceCents >= 100) {
+        const listing = { id: newId('l'), bookId, sellerId: m.id, priceCents: up.priceCents, status: 'pending', at: Date.now(), decidedAt: 0 };
+        state.listings.push(listing);
+        receipt('listing-submitted', { listing: listing.id, book: bookId, member: m.id, priceCents: up.priceCents });
+        listingId = listing.id;
+      }
+      try { fs.unlinkSync(up.tmpPath); } catch (e) {}
+      uploadsInFlight.delete(up.id);
+      queueEmail(m.email, 'Your work is minted at The Mint: ' + up.title,
+        'Your finished work is minted — one of one, in your name.\n\nTitle: ' + up.title + '\nFormat: ' + bookFormatLabel(book) + '\nFingerprint (SHA-256): ' + fingerprint + '\n\nIt stands in your library at ' + (PUBLIC_BASE || '') + '/profile — and on its own page at ' + (PUBLIC_BASE || '') + '/book/' + bookId + '.' + (listingId ? '\nYour Community Shelf listing stands submitted at your price, waiting for the house\u2019s approval — the same gate every book in this house passes.' : '') + '\n\nVerify its mint record: ' + (PUBLIC_BASE || '') + '/verify?fp=' + fingerprint + '\n\n— THE MINT, the audiobook foundry by Hallsenterprise');
+      saveNow();
+      return sendJson(res, 200, { ok: true, bookId, fingerprint, runtimeSec, listed: !!listingId, message: 'Minted — one of one, in your name.' });
     }
     /* ----- listings & buying ----- */
     if (p === '/api/list' && req.method === 'POST') {
@@ -3291,6 +3548,7 @@ const server = http.createServer(async (req, res) => {
       } else {
         const b = state.books.find(x => x.id === ed.bookId);
         if (!b) return sendJson(res, 400, { ok: false, error: 'That edition\'s book is not in this house.' });
+        if (!isAudioBook(b)) return sendJson(res, 400, { ok: false, error: 'This edition belongs to an ebook — numbered copies are struck in audio, stamped inside an MP3, and an ebook cannot carry that stamp. The edition stands registered at ' + ed.size + '; no copy was issued.' });
         const mp = path.join(FILES_DIR, b.file);
         if (!fs.existsSync(mp)) return sendJson(res, 400, { ok: false, error: 'The book\'s audio file is missing from the house, so no honest stamp can be struck. Nothing was issued.' });
         master = fs.readFileSync(mp);
@@ -3415,15 +3673,15 @@ const server = http.createServer(async (req, res) => {
       if (!bk) return sendJson(res, 400, { ok: false, error: 'No such book.' });
       const dir2 = path.join(PACKS_DIR, bk.id);
       fs.mkdirSync(dir2, { recursive: true });
-      const mp3Name2 = safeFileName(bk.title) + '.mp3';
+      const mp3Name2 = safeFileName(bk.title) + bookExt(bk);
       fs.copyFileSync(path.join(FILES_DIR, bk.file), path.join(dir2, mp3Name2));
       const files2 = [mp3Name2];
       if (bk.coverFile && fs.existsSync(path.join(FILES_DIR, bk.coverFile))) { const cn2 = 'cover' + path.extname(bk.coverFile); fs.copyFileSync(path.join(FILES_DIR, bk.coverFile), path.join(dir2, cn2)); files2.push(cn2); }
       const creator2 = memberById(bk.creatorId);
-      const desc2 = (bk.description || '') + '\n\nRunning time: ' + mmss(bk.runtimeSec) + '\nWritten by ' + (creator2 ? creator2.name : 'a member of THE MINT') + ' — minted one of one at THE MINT, the audiobook foundry by Hallsenterprise. Mint fingerprint (SHA-256): ' + bk.fingerprint + '\n\nSold as an individual product only — never part of any subscription, membership, or pass.' + originalBlockText(bk.fingerprint);
+      const desc2 = (bk.description || '') + '\n\n' + (isAudioBook(bk) ? 'Running time: ' + mmss(bk.runtimeSec) : 'Format: ' + bookFormatLabel(bk) + '.') + '\nWritten by ' + (creator2 ? creator2.name : 'a member of THE MINT') + ' — minted one of one at THE MINT, the audiobook foundry by Hallsenterprise. Mint fingerprint (SHA-256): ' + bk.fingerprint + '\n\nSold as an individual product only — never part of any subscription, membership, or pass.' + originalBlockText(bk.fingerprint);
       fs.writeFileSync(path.join(dir2, 'description.txt'), desc2);
       files2.push('description.txt');
-      fs.writeFileSync(path.join(dir2, 'pack.json'), JSON.stringify({ title: bk.title, creator: creator2 ? creator2.name : '', runtimeSec: bk.runtimeSec, runtime: mmss(bk.runtimeSec), fingerprint: bk.fingerprint, mp3: mp3Name2, splitPercent: state.config.splitPercent, note: 'INDIVIDUAL PRODUCT LISTING ONLY — never add this book to any Payhip subscription, membership, or pass (subscriptions carry Steven\'s own catalog only). Upload the MP3 + cover to Payhip as a single product, paste description.txt, set the price. Payhip has no product API, so listing is a manual browser step. When this book sells on Payhip, record the sale in the Command Deck held-sale/confirm flow so the creator\'s ' + state.config.splitPercent + '% of what landed is struck on the chain.' }, null, 2));
+      fs.writeFileSync(path.join(dir2, 'pack.json'), JSON.stringify({ title: bk.title, creator: creator2 ? creator2.name : '', runtimeSec: bk.runtimeSec, runtime: mmss(bk.runtimeSec), fingerprint: bk.fingerprint, ...(isAudioBook(bk) ? { mp3: mp3Name2 } : { file: mp3Name2 }), splitPercent: state.config.splitPercent, note: 'INDIVIDUAL PRODUCT LISTING ONLY — never add this book to any Payhip subscription, membership, or pass (subscriptions carry Steven\'s own catalog only). Upload the ' + (isAudioBook(bk) ? 'MP3' : 'ebook file') + ' + cover to Payhip as a single product, paste description.txt, set the price. Payhip has no product API, so listing is a manual browser step. When this book sells on Payhip, record the sale in the Command Deck held-sale/confirm flow so the creator\'s ' + state.config.splitPercent + '% of what landed is struck on the chain.' }, null, 2));
       files2.push('pack.json');
       receipt('payhip-pack-made', { book: bk.id, files: files2 });
       saveNow();

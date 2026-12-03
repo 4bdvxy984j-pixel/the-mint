@@ -29,6 +29,34 @@ fence: member books are INDIVIDUAL Payhip products only — never inside
 any Payhip subscription/membership/pass (those carry Steven's catalog
 only).
 
+BRING YOUR OWN WORK — THE UPLOAD DOOR (build 2026.12.03.27,
+2026-12-03, Steven's order): a second creator door beside the
+Maker. A signed-in creator uploads a work they finished
+elsewhere — an audiobook MP3, an EPUB ebook, or a PDF ebook,
+up to 700 MB — and it skips the production queue entirely: no
+commission, no credits, no wait. The file travels in chunks
+(POST /api/upload/begin → /api/upload/chunk → /api/upload/finish,
+with /api/upload/status for resume and /api/upload/abort), is
+verified whole and by its first bytes, and only then is state
+touched: an MP3 first receives the same house title-card stamp
+every made book carries; an ebook is minted byte for byte as
+delivered. The mint is the house's own — SHA-256 fingerprint,
+a book struck 1 of 1, its numbered edition of 100, a
+'book-minted' receipt with source 'upload'. At the creator's
+own price the work enters the Community Shelf listing flow
+exactly like a made book (house approval, then the Payhip pack
+from buildMemberPack, format-aware since this build), on the
+standing terms (the creator keeps the house split of what
+lands). A failed, short, mislabelled, or abandoned upload
+leaves nothing behind: no book, no listing, no file. The door
+stands at /upload, linked from the nav, the Maker, and My
+Library, in Steven's words: "Upload your own work — already
+finished? Skip the maker." Numbered copies are struck in audio
+only; an ebook edition stands registered but refuses copy
+issue in plain words. Proof: proofs/proof-mint.mjs carries a
+39-assertion upload section (334 passed / 3 pre-existing
+Payhip-URL failures).
+
 THE JOIN CONFIRMATION (build 2026.12.02.26, 2026-12-02, Steven's
 addition to Leg A): every join now ENDS at a member-facing
 confirmation page (`/joined`) that tells the new member, in one
