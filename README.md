@@ -11,6 +11,17 @@ listings need owner approval; a claim holds the sale in the deck until the
 owner confirms the PayPal payment actually landed — only then does ownership
 transfer on the chain and the creator's 50% of the landed amount accrue.
 
+VELVET REQUIEM PREMIERE (build 2026.12.04.31, 2026-12-04):
+a new musical takes its shelf. Hold Still — Velvet
+Requiem: Season 1, Episode 1 (18+), Steven's erotic
+horror musical, published on Payhip at $5 and verified
+live — is minted here as a 1-of-1 Original from its
+real master (SHA-256 cfcbb128…, 45:03) with its numbered
+edition of 100 and its real cover, opening an eighth
+shelf section for the new show. The catalog stands at
+87; the registry at 106 Originals and 107 editions.
+Nothing else moved.
+
 CATALOG COMPLETENESS, CORRECTED (build 2026.12.03.30, 2026-12-03):
 one field from build .29 set right the same night. Where the
 Toro Warms joined the shelf carrying the inVolume mark — the
