@@ -377,7 +377,7 @@ function originalFor(code) { return (state.originals || []).find(o => o.code ===
 function originalByFp(q) { return (state.originals || []).find(o => o.fingerprint === q || o.id === q) || null; }
 function shortFp(fp) { return fp ? fp.slice(0, 16) + '…' + fp.slice(-8) : ''; }
 function originalBlockText(fp) {
-  return '\n\nTHE ORIGINAL\nThe one-of-one original of this book is minted at The Mint — the audiobook foundry by Hallsenterprise.\nMint fingerprint (SHA-256): ' + fp + '\nVerify the original any time: https://the-mint.onrender.com/verify?fp=' + fp;
+  return '\n\nTHE ORIGINAL\nThe one-of-one original of this book is minted at The Mint — the audiobook foundry by Hallsenterprise.\nMint fingerprint (SHA-256): ' + fp + '\nVerify the original any time: https://mint.hallsenterprise.com/verify?fp=' + fp;
 }
 
 /* ---------------- Phase 8: NUMBERED EDITIONS OF 100, THE STAMP & THE MINT CARD ----------------
@@ -759,7 +759,7 @@ async function renderCardPngSerif(d) {
   fact('EDITION', d.claimed + ' of ' + d.editionSize + ' claimed');
   y += 6;
   T.drawText(px, W, H, T.REGULAR, 'VERIFY THIS CARD ON THE LEDGER:', X, y, { size: 14, color: C.dim, trackingEm: 0.22 }); y += 26;
-  T.drawText(px, W, H, T.REGULAR, 'the-mint.onrender.com/verify?fp=', X, y, { size: 17, color: C.copper }); y += 24;
+  T.drawText(px, W, H, T.REGULAR, 'mint.hallsenterprise.com/verify?fp=', X, y, { size: 17, color: C.copper }); y += 24;
   for (let i = 0; i < d.verifyRef.length; i += 48) { T.drawText(px, W, H, T.REGULAR, d.verifyRef.slice(i, i + 48), X, y, { size: 17, color: C.copper }); y += 24; }
   return encodePng(W, H, px);
 }
@@ -1475,7 +1475,7 @@ function monthKey(d) { return d.getUTCFullYear() + '-' + String(d.getUTCMonth() 
    share, never the creator's cut. Attribution is first-touch: a
    visit carrying ?ref=<tag> plants a 30-day cookie (see the gate
    at the top of the router); a later signup or purchase reads it. */
-function mintBaseUrl() { return PUBLIC_BASE || 'https://the-mint.onrender.com'; }
+function mintBaseUrl() { return PUBLIC_BASE || 'https://mint.hallsenterprise.com'; }
 function ensureRefTag(m) {
   if (!m.refTag) m.refTag = 'r' + sha(m.id + '|' + m.keyId).slice(0, 10);
   return m.refTag;
@@ -3832,7 +3832,7 @@ function sessionCookie(token) { return 'mint_session=' + token + '; HttpOnly; Pa
    this house behaves exactly as it did before this build, and the
    standing door answers 401. The Mint's payments stay SEPARATE
    (Steven's standing exception): nothing here touches them. */
-const GK_HUB_URL = (process.env.GK_HUB_URL || 'https://gatekeeper-gd3n.onrender.com').replace(/\/$/, '');
+const GK_HUB_URL = (process.env.GK_HUB_URL || 'https://gatekeeper.hallsenterprise.com').replace(/\/$/, '');
 /* Browser-facing hub address: every link, redirect and landing URL a
    visitor's browser is handed must use the public name. GK_HUB_URL stays
    loopback for the server-to-server calls (gkFetch) only. */
@@ -3842,7 +3842,7 @@ const GK_BOUNCE_ROUTES = ['/', '/make', '/profile'];
 function gkSecret() { return String(process.env.GK_MEMBERSHIP_SECRET || ''); }
 function gkPublicBase(req) {
   if (PUBLIC_BASE) return PUBLIC_BASE;
-  const host = (req && req.headers && req.headers.host) || 'the-mint.onrender.com';
+  const host = (req && req.headers && req.headers.host) || 'mint.hallsenterprise.com';
   return 'https://' + host;
 }
 function gkStable(x) {
